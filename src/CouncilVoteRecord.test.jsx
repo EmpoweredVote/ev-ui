@@ -182,4 +182,26 @@ describe('CouncilVoteRecord', () => {
     expect(screen.getByText('Q-f').closest('[data-vote-row]').textContent).toContain('Failed · 3 yes, 5 no, 1 abstain');
     expect(container.textContent).toContain('Vetoed · 4 yes, 3 no, 1 abstain');
   });
+
+  it("names the item's sponsors", () => {
+    const items = [item({ sponsors: [{ name: 'Member A', role: 'sponsor' }, { name: 'Member B', role: 'cosponsor' }] })];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.textContent).toContain('Sponsored by Member A, co-sponsored by Member B');
+  });
+
+  it("names an amendment's sponsors on its row", () => {
+    const items = [item({ votes: [vote({ question: 'Amendment 01', sponsors: [{ name: 'Member A', role: 'sponsor' }, { name: 'Member C', role: 'sponsor' }] })] })];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.querySelector('[data-vote-row]').textContent).toContain('Sponsored by Member A and Member C');
+  });
+
+  it('shows no sponsor line when the list is empty', () => {
+    const items = [
+      item({ sponsors: [], votes: [vote({ sponsors: [] })] }),
+      item({ bill_id: 'b2', number: 'Ord 2' }),
+    ];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.textContent).not.toContain('Sponsored by');
+    expect(container.textContent).not.toContain('Co-sponsored by');
+  });
 });

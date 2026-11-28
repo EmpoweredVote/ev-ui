@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { colors, fonts, fontWeights, fontSizes, spacing, borderRadius } from './tokens';
-import { ExtLink, Spinner, OUTCOME_WORDS } from './councilParts.jsx';
+import { ExtLink, Spinner, OUTCOME_WORDS, sponsorLine } from './councilParts.jsx';
 
 const DEFAULT_LIMIT = 25;
 const WORKED_OUT_NOTE = "Worked out from the attendance list and tally in the clerk's record.";
@@ -68,6 +68,7 @@ function VoteRow({ vote, number }) {
   const style = positionStyle(vote.position);
   const sourceLabel = vote.source_kind === 'memorandum' ? "Clerk's memo" : 'Minutes';
   const tally = tallyText(vote);
+  const sponsors = sponsorLine(vote.sponsors);
   return (
     <div
       data-vote-row
@@ -92,6 +93,9 @@ function VoteRow({ vote, number }) {
           <span style={{ marginLeft: spacing[2], fontSize: fontSizes.xs, color: colors.textMuted }}>
             as {vote.seat_label}
           </span>
+        )}
+        {sponsors && (
+          <span style={{ fontSize: fontSizes.xs, color: colors.textMuted }}> · {sponsors}</span>
         )}
         {vote.worked_out && <span style={srOnly}> {WORKED_OUT_NOTE}</span>}
       </span>
@@ -120,6 +124,7 @@ function VoteRow({ vote, number }) {
 
 function ItemBlock({ item, year }) {
   const votes = (item.votes || []).filter((v) => year === 'All' || extractYear(v.meeting_date) === year);
+  const sponsors = sponsorLine(item.sponsors);
   const showPending = item.pending && (year === 'All' || extractYear(item.pending.meeting_date) === year);
   return (
     <div style={{ padding: `${spacing[3]} 0`, borderBottom: `1px solid ${colors.borderLight}` }}>
@@ -135,6 +140,11 @@ function ItemBlock({ item, year }) {
         )}
         {item.url && <ExtLink href={item.url} label={`Legislation page for ${item.number}`}>Legislation page</ExtLink>}
       </div>
+      {sponsors && (
+        <div style={{ fontFamily: fonts.primary, fontSize: fontSizes.xs, color: colors.textMuted, marginBottom: spacing[1] }}>
+          {sponsors}
+        </div>
+      )}
       {showPending && (
         <div style={{ padding: `${spacing[2]} 0` }}>
           <div style={{ fontFamily: fonts.primary, fontSize: fontSizes.xs, color: colors.textMuted }}>

@@ -19,6 +19,16 @@ export function sponsorNames(list = []) {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+// "Sponsored by A, co-sponsored by B and C"; "Co-sponsored by B" when no sponsor; '' when none.
+export function sponsorLine(list = []) {
+  const sponsors = sponsorNames(list.filter((p) => p.role === 'sponsor'));
+  const cosponsors = sponsorNames(list.filter((p) => p.role === 'cosponsor'));
+  if (sponsors && cosponsors) return `Sponsored by ${sponsors}, co-sponsored by ${cosponsors}`;
+  if (sponsors) return `Sponsored by ${sponsors}`;
+  if (cosponsors) return `Co-sponsored by ${cosponsors}`;
+  return '';
+}
+
 export const linkStyle = {
   fontFamily: fonts.primary,
   fontSize: fontSizes.xs,
