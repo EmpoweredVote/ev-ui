@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import CouncilSponsorships from './CouncilSponsorships.jsx';
 import { sponsorNames, statusWord } from './councilParts.jsx';
@@ -42,20 +42,24 @@ describe('CouncilSponsorships', () => {
     expect(container.textContent).toContain('Co-sponsor, with Member B and Member C');
   });
 
-  it('maps outcome statuses and passes other statuses through', () => {
+  it('reads Adopted for a passed item, Passed for a passed amendment, and passes other statuses through', () => {
     const items = [
       item({ bill_id: 'a', status: 'passed' }),
-      item({ bill_id: 'b', status: 'failed' }),
-      item({ bill_id: 'c', status: 'Withdrawn' }),
-      item({ bill_id: 'd', status: 'No recorded vote' }),
-      item({ bill_id: 'e', status: null }),
+      item({ bill_id: 'am', number: 'Ord 9', amendment_label: 'Amendment 01', status: 'passed' }),
+      item({ bill_id: 'b', number: 'Ord 2', status: 'failed' }),
+      item({ bill_id: 'c', number: 'Ord 3', status: 'Withdrawn' }),
+      item({ bill_id: 'd', number: 'Ord 4', status: 'No recorded vote' }),
+      item({ bill_id: 'e', number: 'Ord 5', status: null }),
     ];
     render(<CouncilSponsorships items={items} />);
-    expect(screen.getByText('Passed')).toBeTruthy();
-    expect(screen.getByText('Failed')).toBeTruthy();
-    expect(screen.getByText('Withdrawn')).toBeTruthy();
-    expect(screen.getByText('No recorded vote')).toBeTruthy();
-    expect(screen.getAllByTestId('status')).toHaveLength(4);
+    const statusOf = (n) => within(screen.getByText(n).closest('[data-testid="sponsorship"]')).queryByTestId('status')?.textContent;
+    expect(statusOf('Ord 1')).toBe('Adopted');
+    expect(statusOf('Ord 9')).toBe('Passed');
+    expect(statusOf('Ord 2')).toBe('Failed');
+    expect(statusOf('Ord 3')).toBe('Withdrawn');
+    expect(statusOf('Ord 4')).toBe('No recorded vote');
+    expect(statusOf('Ord 5')).toBeUndefined();
+    expect(screen.getAllByTestId('status')).toHaveLength(5);
   });
 
   it('quotes the sentence and links the city document', () => {

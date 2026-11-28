@@ -19,8 +19,14 @@ function roleText(item) {
   return others ? `${base}, with ${others}` : base;
 }
 
+// The city says an ordinance or resolution is "Adopted"; its amendments are "Passed".
+function itemStatus(item) {
+  if (!item.amendment_label && item.status === 'passed') return 'Adopted';
+  return statusWord(item.status);
+}
+
 function SponsorshipBlock({ item }) {
-  const status = statusWord(item.status);
+  const status = itemStatus(item);
   const docLabel = `${item.number}${item.amendment_label ? ` ${item.amendment_label}` : ''}`;
   const hasLinks = item.document_url || item.url;
   return (
