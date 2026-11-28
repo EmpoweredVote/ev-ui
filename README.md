@@ -54,8 +54,11 @@ import { colors, spacing } from '@empoweredvote/ev-ui/tokens';
 ### Politician Display
 - **`PoliticianCard`** — Politician summary card with photo, title, district
 - **`PoliticianProfile`** — Full profile page with contact, bio, legislative record
+- **`CommitteeList`** — Committees section with leadership badges, used by `LegislativeRecord` and the council record page; hides itself when there are no rows
 - **`CommitteeTable`** — Committee memberships and leadership roles
 - **`LegislativeInlineSummary`**, **`LegislativeRecord`** — Bill/vote history
+- **`CouncilVoteRecord`** — City council votes, with who sponsored each item
+- **`CouncilSponsorships`** — Items a city council member authored or co-sponsored
 - **`JudicialScorecard`**, **`JudicialRecordDetail`** — Judicial record display
 - **`SocialLinks`** — Social media icon links
 - **`IssueTags`** — Topic/issue tag pills

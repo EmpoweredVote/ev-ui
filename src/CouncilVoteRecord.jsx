@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { colors, fonts, fontWeights, fontSizes, spacing, borderRadius } from './tokens';
+import { ExtLink, DocLink, Spinner, OUTCOME_WORDS, sponsorLine } from './councilParts.jsx';
 
 const DEFAULT_LIMIT = 25;
 const WORKED_OUT_NOTE = "Worked out from the attendance list and tally in the clerk's record.";
@@ -12,8 +13,6 @@ const POSITION_WORDS = {
   absent: 'Absent',
   not_voting: 'Not present',
 };
-
-const OUTCOME_WORDS = { passed: 'Passed', failed: 'Failed', vetoed: 'Vetoed' };
 
 // Year from the "YYYY-MM-DD" text itself (not new Date, to avoid timezone drift).
 function extractYear(dateStr) {
@@ -60,32 +59,16 @@ function positionStyle(position) {
   return { bg: colors.borderLight, text: colors.textMuted };
 }
 
-const linkStyle = {
-  fontFamily: fonts.primary,
-  fontSize: fontSizes.xs,
-  color: colors.evTeal,
-  textDecoration: 'none',
-};
-const hoverOn = (e) => { e.currentTarget.style.textDecoration = 'underline'; };
-const hoverOff = (e) => { e.currentTarget.style.textDecoration = 'none'; };
-
 const srOnly = {
   position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px',
   overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0,
 };
 
-function ExtLink({ href, label, children }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} style={linkStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
-      {children}
-    </a>
-  );
-}
-
 function VoteRow({ vote, number }) {
   const style = positionStyle(vote.position);
   const sourceLabel = vote.source_kind === 'memorandum' ? "Clerk's memo" : 'Minutes';
   const tally = tallyText(vote);
+  const sponsors = sponsorLine(vote.sponsors);
   return (
     <div
       data-vote-row
@@ -111,6 +94,9 @@ function VoteRow({ vote, number }) {
             as {vote.seat_label}
           </span>
         )}
+        {sponsors && (
+          <span style={{ fontSize: fontSizes.xs, color: colors.textMuted }}> · {sponsors}</span>
+        )}
         {vote.worked_out && <span style={srOnly}> {WORKED_OUT_NOTE}</span>}
       </span>
       <span
@@ -131,13 +117,14 @@ function VoteRow({ vote, number }) {
       <span style={{ fontFamily: fonts.primary, fontSize: fontSizes.xs, color: colors.textMuted }}>
         {[OUTCOME_WORDS[vote.outcome], tally].filter(Boolean).join(' · ')}
       </span>
-      {vote.minutes_url && <ExtLink href={vote.minutes_url} label={`${sourceLabel} for ${number}`}>{sourceLabel}</ExtLink>}
+      {vote.minutes_url && <DocLink href={vote.minutes_url} label={`${sourceLabel} for ${number}`} kind={sourceLabel} />}
     </div>
   );
 }
 
 function ItemBlock({ item, year }) {
   const votes = (item.votes || []).filter((v) => year === 'All' || extractYear(v.meeting_date) === year);
+  const sponsors = sponsorLine(item.sponsors);
   const showPending = item.pending && (year === 'All' || extractYear(item.pending.meeting_date) === year);
   return (
     <div style={{ padding: `${spacing[3]} 0`, borderBottom: `1px solid ${colors.borderLight}` }}>
@@ -153,6 +140,11 @@ function ItemBlock({ item, year }) {
         )}
         {item.url && <ExtLink href={item.url} label={`Legislation page for ${item.number}`}>Legislation page</ExtLink>}
       </div>
+      {sponsors && (
+        <div style={{ fontFamily: fonts.primary, fontSize: fontSizes.xs, color: colors.textMuted, marginBottom: spacing[1] }}>
+          {sponsors}
+        </div>
+      )}
       {showPending && (
         <div style={{ padding: `${spacing[2]} 0` }}>
           <div style={{ fontFamily: fonts.primary, fontSize: fontSizes.xs, color: colors.textMuted }}>
@@ -166,22 +158,6 @@ function ItemBlock({ item, year }) {
       {votes.map((v, i) => (
         <VoteRow key={v.roll_call_id || i} vote={v} number={item.number} />
       ))}
-    </div>
-  );
-}
-
-function Spinner() {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: spacing[10] }}>
-      <div style={{
-        width: '40px',
-        height: '40px',
-        borderRadius: borderRadius.full,
-        border: `3px solid ${colors.borderLight}`,
-        borderTopColor: colors.evTeal,
-        animation: 'ev-spin 0.8s linear infinite',
-      }} />
-      <style>{`@keyframes ev-spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

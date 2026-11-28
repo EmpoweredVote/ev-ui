@@ -105,6 +105,12 @@ describe('CouncilVoteRecord', () => {
     render(<CouncilVoteRecord items={items} />);
     expect(screen.getByRole('link', { name: 'Minutes for Ord 1 (opens in a new tab)' }).getAttribute('href')).toBe('https://x/min');
     expect(screen.getByRole('link', { name: "Clerk's memo for Ord 1 (opens in a new tab)" }).getAttribute('href')).toBe('https://x/memo');
+    const min = screen.getByRole('link', { name: 'Minutes for Ord 1 (opens in a new tab)' });
+    const memo = screen.getByRole('link', { name: "Clerk's memo for Ord 1 (opens in a new tab)" });
+    expect(min.textContent).toBe('');
+    expect(min.getAttribute('title')).toBe('Minutes');
+    expect(memo.textContent).toBe('');
+    expect(memo.getAttribute('title')).toBe("Clerk's memo");
   });
 
   it('puts the worked-out note in the row title and shows the seat note', () => {
@@ -181,5 +187,34 @@ describe('CouncilVoteRecord', () => {
     expect(screen.getByText('Q-p').closest('[data-vote-row]').textContent).toContain('Passed · 7 yes, 2 no');
     expect(screen.getByText('Q-f').closest('[data-vote-row]').textContent).toContain('Failed · 3 yes, 5 no, 1 abstain');
     expect(container.textContent).toContain('Vetoed · 4 yes, 3 no, 1 abstain');
+  });
+
+  it("names the item's sponsors", () => {
+    const items = [item({ sponsors: [{ name: 'Member A', role: 'sponsor' }, { name: 'Member B', role: 'cosponsor' }] })];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.textContent).toContain('Sponsored by Member A, co-sponsored by Member B');
+  });
+
+  it("names an amendment's sponsors on its row", () => {
+    const items = [item({ votes: [vote({ question: 'Amendment 01', sponsors: [{ name: 'Member A', role: 'sponsor' }, { name: 'Member C', role: 'sponsor' }] })] })];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.querySelector('[data-vote-row]').textContent).toContain('Sponsored by Member A and Member C');
+  });
+
+  it('shows no sponsor line when the list is empty', () => {
+    const items = [
+      item({ sponsors: [], votes: [vote({ sponsors: [] })] }),
+      item({ bill_id: 'b2', number: 'Ord 2' }),
+    ];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.textContent).not.toContain('Sponsored by');
+    expect(container.textContent).not.toContain('Co-sponsored by');
+  });
+
+  it('renders null sponsor lists without crashing', () => {
+    const items = [item({ sponsors: null, votes: [vote({ sponsors: null })] })];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.textContent).toContain('Ord 1');
+    expect(container.textContent).not.toContain('Sponsored by');
   });
 });

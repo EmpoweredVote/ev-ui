@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { colors, fonts, fontWeights, fontSizes, spacing, borderRadius } from './tokens';
 import useMediaQuery from './useMediaQuery';
-
-const DEFAULT_LIMIT = 25;
-
-/**
- * Normalize a position or role string: replace underscores with spaces, title-case each word.
- */
-function normalizeText(str) {
-  if (!str) return '';
-  return str
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
+import {
+  DEFAULT_LIMIT,
+  Badge,
+  SectionHeader,
+  ShowAllLink,
+  EmptyState,
+  normalizeText,
+} from './legislativeParts.jsx';
+import CommitteeList from './CommitteeList.jsx';
 
 /**
  * Extract 4-digit year from a date string safely using slice (not new Date() to avoid timezone bugs).
@@ -50,21 +47,6 @@ function formatDate(dateStr) {
   if (isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return year;
   if (isNaN(day)) return `${monthNames[monthIdx]} ${year}`;
   return `${monthNames[monthIdx]} ${day}, ${year}`;
-}
-
-// ─── Role badge config ────────────────────────────────────────────────────────
-
-const ROLE_BADGE_CONFIG = {
-  chair: { label: 'Chair', bg: colors.evCoral, text: colors.textWhite },
-  vice_chair: { label: 'Vice Chair', bg: colors.evTealLight, text: colors.textWhite },
-  ranking_member: { label: 'Ranking Member', bg: colors.evTeal, text: colors.textWhite },
-  ex_officio: { label: 'Ex Officio', bg: colors.textMuted, text: colors.textWhite },
-  member: { label: 'Member', bg: colors.borderMedium, text: colors.textSecondary },
-};
-
-function getRoleBadge(role) {
-  const key = (role || 'member').toLowerCase().replace(/\s+/g, '_');
-  return ROLE_BADGE_CONFIG[key] || ROLE_BADGE_CONFIG.member;
 }
 
 // ─── Status badge config ──────────────────────────────────────────────────────
@@ -114,107 +96,6 @@ function getPositionBadge(position) {
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
-function Badge({ label, bg, text }) {
-  return (
-    <span style={{
-      display: 'inline-block',
-      background: bg,
-      color: text,
-      borderRadius: borderRadius.full,
-      fontSize: fontSizes.xs,
-      fontWeight: fontWeights.semibold,
-      fontFamily: fonts.primary,
-      padding: `${spacing[1]} ${spacing[3]}`,
-      whiteSpace: 'nowrap',
-    }}>
-      {label}
-    </span>
-  );
-}
-
-function SectionHeader({ title, yearFilter, years, onYearChange }) {
-  return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: spacing[4],
-    }}>
-      <h2 style={{
-        fontFamily: fonts.primary,
-        fontSize: fontSizes.xl,
-        fontWeight: fontWeights.bold,
-        color: colors.evTeal,
-        margin: 0,
-      }}>
-        {title}
-      </h2>
-      {years && years.length > 0 && (
-        <select
-          value={yearFilter}
-          onChange={(e) => onYearChange(e.target.value)}
-          style={{
-            fontFamily: fonts.primary,
-            fontSize: fontSizes.sm,
-            color: colors.textSecondary,
-            border: `1px solid ${colors.borderLight}`,
-            borderRadius: borderRadius.md,
-            padding: `${spacing[1]} ${spacing[2]}`,
-            background: colors.bgWhite,
-            cursor: 'pointer',
-          }}
-        >
-          <option value="All">All years</option>
-          {years.map((y) => (
-            <option key={y} value={y}>{y}</option>
-          ))}
-        </select>
-      )}
-    </div>
-  );
-}
-
-function ShowAllLink({ totalCount, visibleCount, onClick }) {
-  if (totalCount <= visibleCount) return null;
-  return (
-    <div style={{ textAlign: 'center', marginTop: spacing[3] }}>
-      <button
-        type="button"
-        onClick={onClick}
-        style={{
-          background: 'none',
-          border: 'none',
-          color: colors.evTeal,
-          fontSize: fontSizes.sm,
-          fontFamily: fonts.primary,
-          fontWeight: fontWeights.medium,
-          cursor: 'pointer',
-          padding: `${spacing[1]} ${spacing[2]}`,
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
-      >
-        Show all {totalCount} items
-      </button>
-    </div>
-  );
-}
-
-function EmptyState({ message }) {
-  return (
-    <p style={{
-      fontFamily: fonts.primary,
-      fontSize: fontSizes.sm,
-      color: colors.textMuted,
-      fontStyle: 'italic',
-      margin: 0,
-      padding: `${spacing[3]} 0`,
-    }}>
-      {message}
-    </p>
-  );
-}
-
 function Spinner() {
   return (
     <div style={{
@@ -236,91 +117,6 @@ function Spinner() {
   );
 }
 
-// ─── Section 1: Committees & Leadership ──────────────────────────────────────
-
-function CommitteesSection({ committees, leadership }) {
-  const [showAll, setShowAll] = useState(false);
-
-  const visible = showAll ? committees : committees.slice(0, DEFAULT_LIMIT);
-
-  return (
-    <div style={{ marginBottom: spacing[8] }}>
-      <SectionHeader title="Committees & Leadership" />
-
-      {/* Leadership badges */}
-      {leadership && leadership.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing[2], marginBottom: spacing[4] }}>
-          {leadership.map((role, i) => (
-            <div key={i} style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: spacing[1],
-              background: colors.evCoral,
-              color: colors.textWhite,
-              borderRadius: borderRadius.md,
-              padding: `${spacing[1]} ${spacing[3]}`,
-              fontFamily: fonts.primary,
-              fontSize: fontSizes.sm,
-              fontWeight: fontWeights.semibold,
-            }}>
-              {role.title}
-              {role.chamber && (
-                <span style={{ fontWeight: fontWeights.regular, opacity: 0.85 }}>
-                  ({role.chamber})
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {committees.length === 0 ? (
-        <EmptyState message="Committee information is not available for this office." />
-      ) : (
-        <>
-          <div>
-            {visible.map((c, i) => {
-              const badge = getRoleBadge(c.role);
-              return (
-                <div key={i} style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: `${spacing[3]} 0`,
-                  borderBottom: `1px solid ${colors.borderLight}`,
-                  gap: spacing[3],
-                }}>
-                  <span style={{
-                    fontFamily: fonts.primary,
-                    fontSize: fontSizes.sm,
-                    color: colors.textSecondary,
-                    flex: 1,
-                    minWidth: 0,
-                  }}>
-                    {c.committee_name}
-                    {c.parent_name && (
-                      <span style={{ color: colors.textMuted, marginLeft: spacing[1] }}>
-                        ({c.parent_name})
-                      </span>
-                    )}
-                  </span>
-                  <Badge label={badge.label} bg={badge.bg} text={badge.text} />
-                </div>
-              );
-            })}
-          </div>
-          {!showAll && (
-            <ShowAllLink
-              totalCount={committees.length}
-              visibleCount={DEFAULT_LIMIT}
-              onClick={() => setShowAll(true)}
-            />
-          )}
-        </>
-      )}
-    </div>
-  );
-}
 
 // ─── Section 2: Sponsored Legislation ────────────────────────────────────────
 
@@ -594,7 +390,7 @@ export default function LegislativeRecord({
         </h1>
       )}
 
-      <CommitteesSection committees={committees} leadership={leadership} />
+      <CommitteeList committees={committees} leadership={leadership} />
       <LegislationSection bills={bills} isMobile={isMobile} />
       <VotingSection votes={votes} isMobile={isMobile} />
     </div>

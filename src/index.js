@@ -21,6 +21,8 @@ export { default as PoliticianProfile } from "./PoliticianProfile.jsx";
 export { default as LegislativeInlineSummary } from "./LegislativeInlineSummary.jsx";
 export { default as LegislativeRecord } from "./LegislativeRecord.jsx";
 export { default as CouncilVoteRecord } from "./CouncilVoteRecord.jsx";
+export { default as CouncilSponsorships } from "./CouncilSponsorships.jsx";
+export { default as CommitteeList } from "./CommitteeList.jsx";
 export { default as JudicialScorecard } from "./JudicialScorecard.jsx";
 export { JudicialRecordDetail } from "./JudicialRecordDetail.jsx";
 export { default as AuthForm } from "./AuthForm.jsx";
@@ -47,7 +49,7 @@ export * from "./tokens.js";
 export { default as StanceAccordion } from "./StanceAccordion.jsx";
 
 // Icons
-export { BallotIcon, CompassIcon, BranchIcon } from './icons.js';
+export { BallotIcon, CompassIcon, BranchIcon } from './icons.jsx';
 
 // Feedback
 export { default as FeedbackButton, getFeedbackUrl, detectFeature } from './FeedbackButton.jsx';

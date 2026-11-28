@@ -12,7 +12,7 @@ import {
   shift,
   autoUpdate,
 } from '@floating-ui/react';
-import { BallotIcon, CompassIcon, BranchIcon } from './icons.js';
+import { BallotIcon, CompassIcon, BranchIcon } from './icons.jsx';
 import { colors, semanticTokens, spacing } from './tokens';
 
 /**
