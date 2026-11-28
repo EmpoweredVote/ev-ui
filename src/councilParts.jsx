@@ -1,4 +1,5 @@
 import React from 'react';
+import { DocumentIcon } from './icons.js';
 import { colors, fonts, fontSizes, spacing, borderRadius } from './tokens';
 
 // Parts shared by the council sections (CouncilVoteRecord, CouncilSponsorships).
@@ -43,6 +44,24 @@ export function ExtLink({ href, label, children }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} style={linkStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
       {children}
+    </a>
+  );
+}
+
+// A source-document link shown as an icon; the accessible name stays the full label.
+export function DocLink({ href, label, kind }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${label} (opens in a new tab)`}
+      title={kind}
+      style={{ ...linkStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '24px', minHeight: '24px' }}
+      onMouseEnter={hoverOn}
+      onMouseLeave={hoverOff}
+    >
+      <DocumentIcon size={16} />
     </a>
   );
 }

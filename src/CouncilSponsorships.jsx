@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { colors, fonts, fontWeights, fontSizes, spacing } from './tokens';
-import { ExtLink, Spinner, statusWord, sponsorNames } from './councilParts.jsx';
+import { ExtLink, DocLink, Spinner, statusWord, sponsorNames } from './councilParts.jsx';
 
 const DEFAULT_LIMIT = 25;
 
@@ -49,7 +49,7 @@ function SponsorshipBlock({ item }) {
           )}
           {item.document_url && (
             <span style={{ marginLeft: spacing[2] }}>
-              <ExtLink href={item.document_url} label={`City document for ${docLabel}`}>City document</ExtLink>
+              <DocLink href={item.document_url} label={`City document for ${docLabel}`} kind="City document" />
             </span>
           )}
           {item.url && (

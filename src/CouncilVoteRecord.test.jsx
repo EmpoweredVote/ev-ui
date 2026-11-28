@@ -105,6 +105,12 @@ describe('CouncilVoteRecord', () => {
     render(<CouncilVoteRecord items={items} />);
     expect(screen.getByRole('link', { name: 'Minutes for Ord 1 (opens in a new tab)' }).getAttribute('href')).toBe('https://x/min');
     expect(screen.getByRole('link', { name: "Clerk's memo for Ord 1 (opens in a new tab)" }).getAttribute('href')).toBe('https://x/memo');
+    const min = screen.getByRole('link', { name: 'Minutes for Ord 1 (opens in a new tab)' });
+    const memo = screen.getByRole('link', { name: "Clerk's memo for Ord 1 (opens in a new tab)" });
+    expect(min.textContent).toBe('');
+    expect(min.getAttribute('title')).toBe('Minutes');
+    expect(memo.textContent).toBe('');
+    expect(memo.getAttribute('title')).toBe("Clerk's memo");
   });
 
   it('puts the worked-out note in the row title and shows the seat note', () => {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { colors, fonts, fontWeights, fontSizes, spacing, borderRadius } from './tokens';
-import { ExtLink, Spinner, OUTCOME_WORDS, sponsorLine } from './councilParts.jsx';
+import { ExtLink, DocLink, Spinner, OUTCOME_WORDS, sponsorLine } from './councilParts.jsx';
 
 const DEFAULT_LIMIT = 25;
 const WORKED_OUT_NOTE = "Worked out from the attendance list and tally in the clerk's record.";
@@ -117,7 +117,7 @@ function VoteRow({ vote, number }) {
       <span style={{ fontFamily: fonts.primary, fontSize: fontSizes.xs, color: colors.textMuted }}>
         {[OUTCOME_WORDS[vote.outcome], tally].filter(Boolean).join(' · ')}
       </span>
-      {vote.minutes_url && <ExtLink href={vote.minutes_url} label={`${sourceLabel} for ${number}`}>{sourceLabel}</ExtLink>}
+      {vote.minutes_url && <DocLink href={vote.minutes_url} label={`${sourceLabel} for ${number}`} kind={sourceLabel} />}
     </div>
   );
 }

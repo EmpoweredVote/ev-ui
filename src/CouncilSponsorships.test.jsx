@@ -66,6 +66,7 @@ describe('CouncilSponsorships', () => {
     })];
     const { container } = render(<CouncilSponsorships items={items} />);
     const link = screen.getByRole('link', { name: 'City document for Ord 1 Amendment 01 (opens in a new tab)' });
+    expect(link.textContent).toBe('');
     expect(link.getAttribute('href')).toBe('https://x/doc');
     expect(container.textContent).toContain('“This amendment, sponsored by Councilmember B, does a thing.”');
   });
