@@ -77,6 +77,22 @@ describe('CouncilSponsorships', () => {
     expect(screen.getByText("The city's records since December 2020 do not name Member A as a sponsor. Most items are brought by the mayor's office or city staff.")).toBeTruthy();
   });
 
+  it('treats null items as empty', () => {
+    render(<CouncilSponsorships items={null} memberName="Member A" />);
+    expect(screen.getByText("The city's records since December 2020 do not name Member A as a sponsor. Most items are brought by the mayor's office or city staff.")).toBeTruthy();
+  });
+
+  it('says "this member" when the name is empty', () => {
+    render(<CouncilSponsorships items={[]} />);
+    expect(screen.getByText("The city's records since December 2020 do not name this member as a sponsor. Most items are brought by the mayor's office or city staff.")).toBeTruthy();
+  });
+
+  it('reads Sponsor for an unknown role', () => {
+    const { container } = render(<CouncilSponsorships items={[item({ role: 'lead' })]} />);
+    expect(container.textContent).toContain('Sponsor');
+    expect(container.textContent).not.toContain('Co-sponsor');
+  });
+
   it('shows the failure copy instead of the empty copy', () => {
     const { container } = render(<CouncilSponsorships items={[]} memberName="Member A" failed />);
     expect(screen.getByText('Sponsorships could not be loaded.')).toBeTruthy();

@@ -14,7 +14,7 @@ const noteStyle = {
 };
 
 function roleText(item) {
-  const base = item.role === 'sponsor' ? 'Sponsor' : 'Co-sponsor';
+  const base = item.role === 'cosponsor' ? 'Co-sponsor' : 'Sponsor';
   const others = sponsorNames(item.co_sponsors || []);
   return others ? `${base}, with ${others}` : base;
 }
@@ -67,7 +67,8 @@ function SponsorshipBlock({ item }) {
  * CouncilSponsorships - what a city council member authored or co-sponsored.
  * Headless: no data fetching. `items` is the API response's items array.
  */
-export default function CouncilSponsorships({ items = [], loading = false, memberName = '', failed = false }) {
+export default function CouncilSponsorships({ items: itemsProp = [], loading = false, memberName = '', failed = false }) {
+  const items = itemsProp || [];
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? items : items.slice(0, DEFAULT_LIMIT);
 
@@ -79,7 +80,7 @@ export default function CouncilSponsorships({ items = [], loading = false, membe
   } else if (items.length === 0) {
     body = (
       <p style={noteStyle}>
-        {`The city's records since December 2020 do not name ${memberName} as a sponsor. Most items are brought by the mayor's office or city staff.`}
+        {`The city's records since December 2020 do not name ${memberName || 'this member'} as a sponsor. Most items are brought by the mayor's office or city staff.`}
       </p>
     );
   } else {

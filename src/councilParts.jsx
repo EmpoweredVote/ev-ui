@@ -20,10 +20,11 @@ export function sponsorNames(list) {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+// Role rule: 'cosponsor' is a co-sponsor; any other value (or none) is a sponsor.
 // "Sponsored by A, co-sponsored by B and C"; "Co-sponsored by B" when no sponsor; '' when none.
 export function sponsorLine(list) {
   const l = list || [];
-  const sponsors = sponsorNames(l.filter((p) => p.role === 'sponsor'));
+  const sponsors = sponsorNames(l.filter((p) => p.role !== 'cosponsor'));
   const cosponsors = sponsorNames(l.filter((p) => p.role === 'cosponsor'));
   if (sponsors && cosponsors) return `Sponsored by ${sponsors}, co-sponsored by ${cosponsors}`;
   if (sponsors) return `Sponsored by ${sponsors}`;
@@ -39,6 +40,9 @@ export const linkStyle = {
 };
 const hoverOn = (e) => { e.currentTarget.style.textDecoration = 'underline'; };
 const hoverOff = (e) => { e.currentTarget.style.textDecoration = 'none'; };
+
+const dimOn = (e) => { e.currentTarget.style.opacity = '0.7'; };
+const dimOff = (e) => { e.currentTarget.style.opacity = '1'; };
 
 export function ExtLink({ href, label, children }) {
   return (
@@ -58,8 +62,8 @@ export function DocLink({ href, label, kind }) {
       aria-label={`${label} (opens in a new tab)`}
       title={kind}
       style={{ ...linkStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '24px', minHeight: '24px' }}
-      onMouseEnter={hoverOn}
-      onMouseLeave={hoverOff}
+      onMouseEnter={dimOn}
+      onMouseLeave={dimOff}
     >
       <DocumentIcon size={16} />
     </a>
