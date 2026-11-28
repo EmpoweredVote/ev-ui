@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { colors, fonts, fontWeights, fontSizes, spacing, borderRadius } from './tokens';
+import { ExtLink, Spinner, OUTCOME_WORDS } from './councilParts.jsx';
 
 const DEFAULT_LIMIT = 25;
 const WORKED_OUT_NOTE = "Worked out from the attendance list and tally in the clerk's record.";
@@ -12,8 +13,6 @@ const POSITION_WORDS = {
   absent: 'Absent',
   not_voting: 'Not present',
 };
-
-const OUTCOME_WORDS = { passed: 'Passed', failed: 'Failed', vetoed: 'Vetoed' };
 
 // Year from the "YYYY-MM-DD" text itself (not new Date, to avoid timezone drift).
 function extractYear(dateStr) {
@@ -60,27 +59,10 @@ function positionStyle(position) {
   return { bg: colors.borderLight, text: colors.textMuted };
 }
 
-const linkStyle = {
-  fontFamily: fonts.primary,
-  fontSize: fontSizes.xs,
-  color: colors.evTeal,
-  textDecoration: 'none',
-};
-const hoverOn = (e) => { e.currentTarget.style.textDecoration = 'underline'; };
-const hoverOff = (e) => { e.currentTarget.style.textDecoration = 'none'; };
-
 const srOnly = {
   position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px',
   overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0,
 };
-
-function ExtLink({ href, label, children }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} style={linkStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
-      {children}
-    </a>
-  );
-}
 
 function VoteRow({ vote, number }) {
   const style = positionStyle(vote.position);
@@ -166,22 +148,6 @@ function ItemBlock({ item, year }) {
       {votes.map((v, i) => (
         <VoteRow key={v.roll_call_id || i} vote={v} number={item.number} />
       ))}
-    </div>
-  );
-}
-
-function Spinner() {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: spacing[10] }}>
-      <div style={{
-        width: '40px',
-        height: '40px',
-        borderRadius: borderRadius.full,
-        border: `3px solid ${colors.borderLight}`,
-        borderTopColor: colors.evTeal,
-        animation: 'ev-spin 0.8s linear infinite',
-      }} />
-      <style>{`@keyframes ev-spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

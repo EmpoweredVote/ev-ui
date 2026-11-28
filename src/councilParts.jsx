@@ -1,0 +1,53 @@
+import React from 'react';
+import { colors, fonts, fontSizes, spacing, borderRadius } from './tokens';
+
+// Parts shared by the council sections (CouncilVoteRecord, CouncilSponsorships).
+
+export const OUTCOME_WORDS = { passed: 'Passed', failed: 'Failed', vetoed: 'Vetoed' };
+
+// The API mixes lowercase outcomes with display text ("Pending", "Withdrawn"):
+// map the outcomes, pass anything else through.
+export function statusWord(status) {
+  if (!status) return '';
+  return OUTCOME_WORDS[status] || status;
+}
+
+// "A", "A and B", "A, B and C".
+export function sponsorNames(list = []) {
+  const names = list.map((p) => p.name).filter(Boolean);
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export const linkStyle = {
+  fontFamily: fonts.primary,
+  fontSize: fontSizes.xs,
+  color: colors.evTeal,
+  textDecoration: 'none',
+};
+const hoverOn = (e) => { e.currentTarget.style.textDecoration = 'underline'; };
+const hoverOff = (e) => { e.currentTarget.style.textDecoration = 'none'; };
+
+export function ExtLink({ href, label, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} style={linkStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+      {children}
+    </a>
+  );
+}
+
+export function Spinner() {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: spacing[10] }}>
+      <div style={{
+        width: '40px',
+        height: '40px',
+        borderRadius: borderRadius.full,
+        border: `3px solid ${colors.borderLight}`,
+        borderTopColor: colors.evTeal,
+        animation: 'ev-spin 0.8s linear infinite',
+      }} />
+      <style>{`@keyframes ev-spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}

@@ -21,6 +21,7 @@ export { default as PoliticianProfile } from "./PoliticianProfile.jsx";
 export { default as LegislativeInlineSummary } from "./LegislativeInlineSummary.jsx";
 export { default as LegislativeRecord } from "./LegislativeRecord.jsx";
 export { default as CouncilVoteRecord } from "./CouncilVoteRecord.jsx";
+export { default as CouncilSponsorships } from "./CouncilSponsorships.jsx";
 export { default as CommitteeList } from "./CommitteeList.jsx";
 export { default as JudicialScorecard } from "./JudicialScorecard.jsx";
 export { JudicialRecordDetail } from "./JudicialRecordDetail.jsx";
