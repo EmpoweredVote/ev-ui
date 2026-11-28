@@ -36,6 +36,11 @@ describe('CommitteeList', () => {
     expect(text).toContain('Member');
   });
 
+  it('renders nothing for null committees, leadership and emptyMessage', () => {
+    const { container } = render(<CommitteeList committees={null} leadership={null} emptyMessage={null} />);
+    expect(container.firstChild).toBeNull();
+  });
+
   it('renders nothing when empty and emptyMessage is null', () => {
     const { container } = render(<CommitteeList emptyMessage={null} />);
     expect(container.innerHTML).toBe('');

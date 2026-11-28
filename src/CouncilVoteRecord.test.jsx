@@ -204,4 +204,11 @@ describe('CouncilVoteRecord', () => {
     expect(container.textContent).not.toContain('Sponsored by');
     expect(container.textContent).not.toContain('Co-sponsored by');
   });
+
+  it('renders null sponsor lists without crashing', () => {
+    const items = [item({ sponsors: null, votes: [vote({ sponsors: null })] })];
+    const { container } = render(<CouncilVoteRecord items={items} />);
+    expect(container.textContent).toContain('Ord 1');
+    expect(container.textContent).not.toContain('Sponsored by');
+  });
 });

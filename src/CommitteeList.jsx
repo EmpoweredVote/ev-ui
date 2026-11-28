@@ -10,12 +10,14 @@ import {
 } from './legislativeParts.jsx';
 
 export default function CommitteeList({
-  committees = [],
-  leadership = [],
+  committees: committeesProp = [],
+  leadership: leadershipProp = [],
   title = 'Committees & Leadership',
   emptyMessage = 'Committee information is not available for this office.',
 }) {
   const [showAll, setShowAll] = useState(false);
+  const committees = committeesProp || [];
+  const leadership = leadershipProp || [];
 
   if (committees.length === 0 && leadership.length === 0 && emptyMessage === null) {
     return null;

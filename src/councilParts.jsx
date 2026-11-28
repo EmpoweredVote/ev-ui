@@ -13,16 +13,17 @@ export function statusWord(status) {
 }
 
 // "A", "A and B", "A, B and C".
-export function sponsorNames(list = []) {
-  const names = list.map((p) => p.name).filter(Boolean);
+export function sponsorNames(list) {
+  const names = (list || []).map((p) => p.name).filter(Boolean);
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 // "Sponsored by A, co-sponsored by B and C"; "Co-sponsored by B" when no sponsor; '' when none.
-export function sponsorLine(list = []) {
-  const sponsors = sponsorNames(list.filter((p) => p.role === 'sponsor'));
-  const cosponsors = sponsorNames(list.filter((p) => p.role === 'cosponsor'));
+export function sponsorLine(list) {
+  const l = list || [];
+  const sponsors = sponsorNames(l.filter((p) => p.role === 'sponsor'));
+  const cosponsors = sponsorNames(l.filter((p) => p.role === 'cosponsor'));
   if (sponsors && cosponsors) return `Sponsored by ${sponsors}, co-sponsored by ${cosponsors}`;
   if (sponsors) return `Sponsored by ${sponsors}`;
   if (cosponsors) return `Co-sponsored by ${cosponsors}`;
