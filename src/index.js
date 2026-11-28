@@ -49,7 +49,7 @@ export * from "./tokens.js";
 export { default as StanceAccordion } from "./StanceAccordion.jsx";
 
 // Icons
-export { BallotIcon, CompassIcon, BranchIcon } from './icons.js';
+export { BallotIcon, CompassIcon, BranchIcon } from './icons.jsx';
 
 // Feedback
 export { default as FeedbackButton, getFeedbackUrl, detectFeature } from './FeedbackButton.jsx';

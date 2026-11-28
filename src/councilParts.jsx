@@ -1,5 +1,5 @@
 import React from 'react';
-import { DocumentIcon } from './icons.js';
+import { DocumentIcon } from './icons.jsx';
 import { colors, fonts, fontSizes, spacing, borderRadius } from './tokens';
 
 // Parts shared by the council sections (CouncilVoteRecord, CouncilSponsorships).
