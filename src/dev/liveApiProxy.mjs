@@ -20,15 +20,42 @@ export function liveApiProxy({ target } = {}) {
       target: target || LIVE_API_ORIGIN,
       changeOrigin: true,
       secure: true,
-      // A browser POST carries an Origin header, which the live API does not
-      // recognise. Strip it so the API treats the call as same-origin.
       configure: (proxy) => {
+        // A browser POST carries an Origin header, which the live API does not
+        // recognise. Strip it so the API treats the call as same-origin.
         proxy.on("proxyReq", (proxyReq) => {
           proxyReq.removeHeader("origin");
+        });
+        // The sign-in cookie (security audit F6-04). The live API sets it for
+        // `.empowered.vote`, which a browser refuses to store for localhost.
+        // Rewritten here, it is stored for localhost instead, so local sign-in
+        // (DevSignIn) and the cookie session check both work with no setup.
+        proxy.on("proxyRes", (proxyRes) => {
+          const cookies = proxyRes.headers["set-cookie"];
+          if (cookies) proxyRes.headers["set-cookie"] = rewriteSetCookieForLocalhost(cookies);
         });
       },
     },
   };
+}
+
+/**
+ * Makes a live-API cookie storable on http://localhost: drops its `Domain`
+ * (so it belongs to the dev server's own host) and its `Secure` flag (Safari
+ * will not store a Secure cookie over plain http, even on localhost).
+ * `HttpOnly` and `SameSite` are kept: page scripts still cannot read it.
+ * Dev server only; nothing here reaches a production build.
+ * @param {string | string[]} cookies
+ * @returns {string[]}
+ */
+export function rewriteSetCookieForLocalhost(cookies) {
+  const list = Array.isArray(cookies) ? cookies : [cookies];
+  return list.map((cookie) =>
+    cookie
+      .split(";")
+      .filter((part) => !/^\s*(domain=.*|secure)\s*$/i.test(part))
+      .join(";"),
+  );
 }
 
 const LOCAL_HOST = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/;
