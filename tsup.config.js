@@ -1,6 +1,8 @@
 /** @type {import('tsup').Options} */
 export default {
-  entry: ["src/index.js"],
+  // dev-sign-in is its own file so an app can import it behind a dev check and
+  // a production build never contains it (security audit F6-04).
+  entry: { index: "src/index.js", session: "src/session.js", "dev-sign-in": "src/dev/DevSignIn.jsx" },
   format: ["esm", "cjs"],
   dts: false,
   splitting: false,

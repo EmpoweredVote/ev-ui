@@ -53,3 +53,17 @@ export { BallotIcon, CompassIcon, BranchIcon } from './icons.jsx';
 
 // Feedback
 export { default as FeedbackButton, getFeedbackUrl, detectFeature } from './FeedbackButton.jsx';
+
+// Sign-in session (security audit F6-04): access token in memory only,
+// restored from the accounts API's httpOnly cookie. The dev-only sign-in page
+// is NOT exported here; import "@empoweredvote/ev-ui/dev-sign-in" behind a
+// dev check so production builds never include it.
+export {
+  ACCOUNTS_API_ORIGIN,
+  accountsApiBase,
+  sessionFromCookie,
+  purgeStoredTokens,
+  createAccessTokenHolder,
+  takeHashToken,
+  signOutSession,
+} from "./session.js";

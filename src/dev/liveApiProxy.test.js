@@ -1,5 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { liveApiProxy, warnIfAbsoluteApiUrl, LIVE_API_ORIGIN } from "./liveApiProxy.mjs";
+import {
+  liveApiProxy,
+  warnIfAbsoluteApiUrl,
+  rewriteSetCookieForLocalhost,
+  LIVE_API_ORIGIN,
+} from "./liveApiProxy.mjs";
 
 describe("liveApiProxy", () => {
   test("defaults to the live API", () => {
@@ -22,6 +27,42 @@ describe("liveApiProxy", () => {
     liveApiProxy()["/api"].configure({ on: (e, fn) => (handlers[e] = fn) });
     handlers.proxyReq({ removeHeader: (h) => removed.push(h) });
     expect(removed).toEqual(["origin"]);
+  });
+
+  test("stores the live sign-in cookie for localhost (F6-04)", () => {
+    const handlers = {};
+    liveApiProxy()["/api"].configure({ on: (e, fn) => (handlers[e] = fn) });
+    const res = {
+      headers: {
+        "set-cookie": [
+          "ev_wos_session=abc; Max-Age=2592000; Domain=.empowered.vote; Path=/; HttpOnly; Secure; SameSite=Lax",
+        ],
+      },
+    };
+    handlers.proxyRes(res);
+    expect(res.headers["set-cookie"]).toEqual([
+      "ev_wos_session=abc; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax",
+    ]);
+  });
+
+  test("leaves a response with no cookie alone", () => {
+    const handlers = {};
+    liveApiProxy()["/api"].configure({ on: (e, fn) => (handlers[e] = fn) });
+    const res = { headers: {} };
+    handlers.proxyRes(res);
+    expect(res.headers).toEqual({});
+  });
+});
+
+describe("rewriteSetCookieForLocalhost", () => {
+  test("keeps HttpOnly and SameSite, so scripts still cannot read the cookie", () => {
+    const [out] = rewriteSetCookieForLocalhost("a=1; domain=.empowered.vote; secure; httponly; samesite=lax");
+    expect(out).toBe("a=1; httponly; samesite=lax");
+  });
+
+  test("does not touch a value that merely contains the words", () => {
+    const [out] = rewriteSetCookieForLocalhost("note=Secure-Domain; Path=/");
+    expect(out).toBe("note=Secure-Domain; Path=/");
   });
 });
 

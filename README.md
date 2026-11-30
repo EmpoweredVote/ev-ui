@@ -79,6 +79,44 @@ import { colors, spacing } from '@empoweredvote/ev-ui/tokens';
 ### Hooks
 - **`useMediaQuery(query)`** — Responsive breakpoint hook
 
+## Sign-in session (security audit F6-04)
+
+Apps keep the visitor's access token **in memory only**, never in `localStorage` or
+`sessionStorage`, where any script on the page could copy it. On page load and on a
+401 they ask the accounts API for a fresh token with `GET /api/auth/session`, which
+reads an httpOnly cookie no script can read.
+
+```js
+import { accountsApiBase, createAccessTokenHolder, purgeStoredTokens, takeHashToken } from "@empoweredvote/ev-ui/session";
+
+const session = createAccessTokenHolder({ apiBase: accountsApiBase(import.meta.env.DEV) });
+purgeStoredTokens(["ev_token"]);            // delete what older builds stored
+const handed = takeHashToken();              // #access_token= from the sign-in page
+if (handed) session.set(handed);
+else await session.refresh();                // 'authenticated' | 'signed_out' | 'unavailable'
+```
+
+`unavailable` (a server or network failure) never signs anyone out: the holder keeps
+its token. Only a 401 does. Show a loading state until the first check finishes, so
+a signed-in visitor never sees the signed-out page flash.
+
+### Local development: no setup
+
+A page on `localhost` never receives the `.empowered.vote` cookie, and the real
+sign-in page never sends anyone back to `localhost`. Two dev-only pieces fix that:
+
+- `liveApiProxy()` (`@empoweredvote/ev-ui/dev`, in `vite.config`) forwards `/api`
+  to the live API and stores its sign-in cookie for `localhost`.
+- `DevSignIn` (`@empoweredvote/ev-ui/dev-sign-in`) is a copy of the real sign-in
+  page that signs in through that proxy. Import it **only** behind a dev check, with
+  a dynamic import, so a production build never contains it:
+
+```js
+if (import.meta.env.DEV) {
+  const { DevSignIn } = await import("@empoweredvote/ev-ui/dev-sign-in");
+}
+```
+
 ## Releasing
 
 This package uses an **automated publish-and-fan-out pipeline**:

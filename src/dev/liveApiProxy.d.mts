@@ -8,3 +8,5 @@ export declare function warnIfAbsoluteApiUrl(
   env: Record<string, string | undefined>,
   log?: (message: string) => void,
 ): boolean;
+
+export declare function rewriteSetCookieForLocalhost(cookies: string | string[]): string[];
