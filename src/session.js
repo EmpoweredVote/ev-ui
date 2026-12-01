@@ -107,7 +107,7 @@ export function purgeStoredTokens(keys) {
  * An in-memory access-token holder with a single-flight refresh.
  *
  * - `get()` the current token, or null.
- * - `set(token)` after a sign-in hand-off (`#access_token=`).
+ * - `set(token)` to hold a token the app got some other way (tests, a local tool).
  * - `refresh()` asks the cookie. `authenticated` replaces the token;
  *   `signed_out` clears it; `unavailable` KEEPS it (a server error never signs
  *   anyone out). Concurrent calls share one request, so two parts of a page
@@ -151,17 +151,27 @@ export function createAccessTokenHolder(options) {
 }
 
 /**
- * Read an access token from a `#access_token=` hand-off and remove it from
- * the address bar at once. Returns the token, or null. The token is NOT
- * stored anywhere: hand it to `createAccessTokenHolder().set()`.
+ * Remove a `#access_token=` hand-off from the address bar and IGNORE it.
+ * Always returns null (security audit F6-05).
+ *
+ * The sign-in page used to hand the token over in the address. It stopped on
+ * 2026-11-30; apps sign in from the httpOnly cookie (`refresh()`). A fragment
+ * carries no proof of who put it there, so accepting one let a link signed
+ * with the SENDER's token sign the visitor into the sender's account (login
+ * CSRF). The fragment is still stripped, so a planted or stale link does not
+ * stay in the address bar, the history, or analytics.
+ *
+ * Kept, returning null, so an app that still calls it falls through to
+ * `refresh()`. New code should not call it.
+ * @returns {null}
  */
 export function takeHashToken() {
   if (typeof window === "undefined") return null;
   const hash = window.location.hash || "";
-  if (!hash.includes("access_token=")) return null;
-  const token = new URLSearchParams(hash.slice(1)).get("access_token");
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  return token || null;
+  if (hash.includes("access_token=")) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  return null;
 }
 
 /**

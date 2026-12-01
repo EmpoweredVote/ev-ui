@@ -87,14 +87,19 @@ Apps keep the visitor's access token **in memory only**, never in `localStorage`
 reads an httpOnly cookie no script can read.
 
 ```js
-import { accountsApiBase, createAccessTokenHolder, purgeStoredTokens, takeHashToken } from "@empoweredvote/ev-ui/session";
+import { accountsApiBase, createAccessTokenHolder, purgeStoredTokens } from "@empoweredvote/ev-ui/session";
 
 const session = createAccessTokenHolder({ apiBase: accountsApiBase(import.meta.env.DEV) });
 purgeStoredTokens(["ev_token"]);            // delete what older builds stored
-const handed = takeHashToken();              // #access_token= from the sign-in page
-if (handed) session.set(handed);
-else await session.refresh();                // 'authenticated' | 'signed_out' | 'unavailable'
+await session.refresh();                     // 'authenticated' | 'signed_out' | 'unavailable'
 ```
+
+**No token in the address (audit F6-05).** The sign-in page sends people back to the
+plain app address, and the app signs in from the cookie. Never accept a token from
+the address (`#access_token=`): a fragment carries no proof of who put it there, so
+a link holding someone else's token would sign the visitor into that account.
+`takeHashToken()` is kept only for apps that still call it: since 0.22.0 it strips
+such a fragment from the address bar and returns `null`.
 
 `unavailable` (a server or network failure) never signs anyone out: the holder keeps
 its token. Only a 401 does. Show a loading state until the first check finishes, so

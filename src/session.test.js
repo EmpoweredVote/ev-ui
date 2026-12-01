@@ -118,9 +118,12 @@ describe("purgeStoredTokens", () => {
 });
 
 describe("takeHashToken", () => {
-  test("reads the hand-off, clears the address bar, stores nothing", () => {
+  // Audit F6-05: a fragment carries no proof of who put it there, so a link
+  // holding someone else's token would sign the visitor into that account.
+  // The hand-off is refused; the address is still cleaned.
+  test("refuses the hand-off: returns null, clears the address bar, stores nothing", () => {
     window.history.replaceState(null, "", "/page?x=1#access_token=HAND&token_type=bearer");
-    expect(takeHashToken()).toBe("HAND");
+    expect(takeHashToken()).toBeNull();
     expect(window.location.hash).toBe("");
     expect(window.location.search).toBe("?x=1");
     expect(localStorage.length + sessionStorage.length).toBe(0);

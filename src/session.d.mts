@@ -28,7 +28,8 @@ export interface AccessTokenHolder {
 
 export declare function createAccessTokenHolder(options: SessionOptions): AccessTokenHolder;
 
-export declare function takeHashToken(): string | null;
+/** Strips a `#access_token=` fragment and ignores it (audit F6-05). Always null. */
+export declare function takeHashToken(): null;
 
 export declare function signOutSession(options: {
   apiBase: string;
