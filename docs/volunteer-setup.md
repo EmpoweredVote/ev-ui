@@ -18,12 +18,19 @@ anything asks you for a secret, stop and ask in the team channel.
 2. Clone the app you are working on from github.com/EmpoweredVote: essentials, CompassV2,
    read-rank, treasury-tracker, on-the-record, Civic-Trivia-Championships, civic-spaces or
    focused-communities. Each repo's `CLAUDE.md` says what is live and what is sample data there.
-3. In Claude Code, add the Empowered Vote plugin marketplace and the designer skill:
+3. Open the repo folder in Claude Code and accept the "trust this folder" prompt. Every Empowered
+   Vote repo lists the Empowered Vote plugins, `ev-primer` and `ev-designer`, in its settings, so
+   Claude Code adds their marketplace for you and switches them on. You still install them once.
+   Run these in a terminal; they cover every Empowered Vote repo on your computer:
 
    ```
-   /plugin marketplace add EmpoweredVote/ev-ui
-   /plugin install ev-designer@empoweredvote
+   claude plugin install ev-primer@empoweredvote --scope user
+   claude plugin install ev-designer@empoweredvote --scope user
    ```
+
+   If it says it does not know the `empoweredvote` marketplace, run
+   `claude plugin marketplace add EmpoweredVote/ev-ui` first. Type `/plugin` in Claude Code to
+   check that both are installed.
 
 ## Each time you start work
 
