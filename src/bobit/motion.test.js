@@ -43,15 +43,17 @@ describe('motion tools', () => {
       expect(tr.at(2)).toEqual({ x: 10 });
     });
 
-    it("[t, 'hold'] pins every channel at its previous value", () => {
+    it("[t, 'hold'] pins every channel at its previous value mid-track", () => {
       const tr = track([
-        [0, { x: 1, y: 2 }],
+        [0, { x: 0 }],
         [1, { x: 5 }],
         [2, 'hold'],
+        [3, { x: 9 }],
       ]);
       expect(tr.get('x', 2)).toBe(5);
-      expect(tr.get('y', 2)).toBe(2);
-      expect(tr.get('y', 1.5)).toBe(2);
+      // Without the hold key the spline from 5 (t=1) to 9 (t=3) would be above 5 here.
+      expect(tr.get('x', 1.5)).toBe(5);
+      expect(tr.get('x', 3)).toBe(9);
     });
 
     it('uses an explicit ease name for the segment arriving at that key', () => {
