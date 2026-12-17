@@ -20,11 +20,8 @@ anything asks you for a secret, stop and ask in the team channel.
    focused-communities. Each repo's `CLAUDE.md` says what is live and what is sample data there.
 3. Open the repo folder in Claude Code and accept the "trust this folder" prompt. Every Empowered
    Vote repo lists the Empowered Vote plugins, `ev-primer` and `ev-designer`, in its settings, so
-   you do not add them yourself. Signed in with your Empowered Vote Claude account, they install
-   on their own at the start of your next session. Type `/plugin` to see them.
-
-   **Fallback**, only if `/plugin` says a plugin "isn't installed here" or you use a personal Claude
-   account: run these once in a terminal. They cover every Empowered Vote repo on your computer.
+   Claude Code adds their marketplace for you and switches them on. You still install them once.
+   Run these in a terminal; they cover every Empowered Vote repo on your computer:
 
    ```
    claude plugin install ev-primer@empoweredvote --scope user
@@ -32,7 +29,8 @@ anything asks you for a secret, stop and ask in the team channel.
    ```
 
    If it says it does not know the `empoweredvote` marketplace, run
-   `claude plugin marketplace add EmpoweredVote/ev-ui` first.
+   `claude plugin marketplace add EmpoweredVote/ev-ui` first. Type `/plugin` in Claude Code to
+   check that both are installed.
 
 ## Each time you start work
 
