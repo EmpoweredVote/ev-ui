@@ -1,6 +1,6 @@
 ---
 name: ev-designer
-description: Use when building or changing UI screens, components or pages in an Empowered Vote frontend (essentials, read-rank, treasury-tracker, CompassV2, on-the-record, Civic-Trivia-Championships, civic-spaces, focused-communities), or a standalone HTML prototype of one. Keeps designs on live public data instead of invented, hardcoded data.
+description: Use when building or changing UI screens, components or pages in an Empowered Vote frontend (essentials, read-rank, treasury-tracker, CompassV2, on-the-record, Civic-Trivia-Championships, civic-spaces, focused-communities, Empowered-Listening, fallacy-finders, empowered-badges), or a standalone HTML prototype of one. Keeps designs on live public data instead of invented, hardcoded data.
 ---
 
 # Designing Empowered Vote screens on live data
@@ -12,6 +12,8 @@ becomes rework for whoever merges the PR, so use the real thing.
 ## 1. Data comes from the API
 
 - Fetch through the repo's existing API helper. The repo's `CLAUDE.md` names it.
+- Fallacy Finders and Empowered Badges do not call the API: their content lives in the repo.
+  Follow that repo's `CLAUDE.md` for where it comes from.
 - **Never type real-looking names, numbers, dates, quotes or IDs into a component.** Not as
   placeholders, not "for now". Interface copy (labels, headings, button text) is fine.
 - Pick real records to design against: a busy politician, a sparse one, a long name. Live data
@@ -23,6 +25,8 @@ becomes rework for whoever merges the PR, so use the real thing.
 an absolute value skips the proxy and the browser blocks the call (the dev server prints a
 warning when this happens). On the Record runs from `web/` and needs nothing set: in dev it
 ignores `NEXT_PUBLIC_EV_ACCOUNTS_URL` for browser calls and uses its own `/api` rewrite.
+Empowered Listening (Next.js) also needs nothing set: under `next dev` the browser reaches the
+accounts API through its dev-only `/dev-accounts-api` proxy.
 
 **If a request fails, say so and stop.** Report the URL and the status. Do not replace failed
 data with invented data — that hides the failure and ships the rework.
@@ -72,7 +76,16 @@ Claude artifact may fetch only its own origin, and the API's CORS list excludes 
 
 ## 7. Build on current code
 
-- Branch from current `main`: `git fetch origin && git switch -c <branch> origin/main`. An old
-  branch or a stale clone is how outdated screens come back.
+- Branch from the repo's current default branch: `git fetch origin && git switch -c <branch>
+  origin/main`. Civic Trivia, Focused Communities and Empowered Listening use `origin/master`
+  instead. An old branch or a stale clone is how outdated screens come back.
 - Use `@empoweredvote/ev-ui` components and tokens. Do not copy a component into the app to
   restyle it; propose the change to ev-ui instead.
+
+## 8. Colour
+
+- Take colours from `@empoweredvote/ev-ui/tokens` or its Tailwind preset, never a raw hex value.
+  The header of `src/tokens.js` in ev-ui says which brand colours pass WCAG AA as text: yellow
+  and light blue never go on white as text, and coral only as large text.
+- Anti-partisan: never colour-code people or positions by party, and never use red-versus-blue
+  coding. Party labels are a last resort, never the headline (ev-primer, `philosophy.md`).

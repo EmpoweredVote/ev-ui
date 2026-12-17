@@ -1,6 +1,7 @@
 # Empowered Vote — Infrastructure Primer
 
-*Checked against production on 2026-11-05. Supersedes the technical half of the February 2026
+*Checked against production on 2026-11-05; re-checked 2026-12-17 (UptimeRobot and Upstash
+claims were not re-checked). Supersedes the technical half of the February 2026
 primer; the rest of that document is now [`philosophy.md`](./philosophy.md).*
 
 This is the half that rots. Every factual claim below was verified against the live Supabase
@@ -28,20 +29,28 @@ truth, though see the caveat below, which is the single most common thing to get
 ```
 auth.users                          ← Supabase Auth
     └── public.users                ← our extension of auth identity          [TABLE]
-        ├── connect.connected_profiles    ← Connect verification complete     [TABLE]
+        ├── civic_spaces.connected_profiles ← behind public.connected_profiles [TABLE]
+        ├── connect.connected_profiles    ← a second Connect profile table    [TABLE]
         └── empower.empowered_profiles    ← Empower activated                 [TABLE]
 ```
 
-Note the schema prefixes. Neither profile table lives in `public`, and the February primer's
-diagram omitted the prefixes for exactly these two.
+Note the schema prefixes. No profile table lives in `public`, and the February primer's
+diagram omitted the prefixes.
+
+`[OPEN]` There are **two** Connect profile tables and they disagree: on 2026-12-17
+`connect.connected_profiles` held 14 rows and `civic_spaces.connected_profiles` held 6. Which one
+is the tier of record ("presence of a row") needs a ruling before anyone builds on either.
 
 ### `public.connected_profiles` is a VIEW, not a table
 
 ```
-public.connected_profiles   [VIEW]     ← read through this
-connect.connected_profiles  [TABLE]    ← the real rows
+public.connected_profiles         [VIEW]   ← read through this
+civic_spaces.connected_profiles   [TABLE]  ← its source (pg_get_viewdef, 2026-12-17)
+connect.connected_profiles        [TABLE]  ← NOT the view's source
 connect.connected_profiles_public [VIEW]
 ```
+
+Earlier versions of this primer said the view read `connect.connected_profiles`. It does not.
 
 The view is what most consumers read. Two things about it surprise people:
 
@@ -57,15 +66,11 @@ The view is what most consumers read. Two things about it surprise people:
 `empower.empowered_profiles` exists and currently holds **0 rows**. `[OPEN]` Is Empower
 pre-launch, or has the activation path moved?
 
-`[OPEN]` A third table, `civic_spaces.connected_profiles`, also exists. Whether that is a
-deliberate per-product copy or drift needs a ruling before anyone builds against it.
-
 ### Display names
 
 - `display_name` — pseudonym, shown in Connect contexts. Present on the `public` view.
-- Legal names belong to Empower surfaces. `[UNVERIFIED]` The February primer named
-  `empowered_profiles.legal_name`; the table exists but is empty, so the column was not
-  confirmed in use.
+- Legal names belong to Empower surfaces: `empower.empowered_profiles.legal_name` exists
+  (checked 2026-12-17). The table is still empty, so nothing writes it yet.
 
 ---
 
@@ -141,29 +146,39 @@ numbers 1–5 and that display order is randomised. These cannot both be current
 
 ## Database Architecture
 
-Single Supabase project, shared across products. Schema-based separation, and there are **26
-schemas**, not the five the February primer listed.
+Single Supabase project, shared across products. Schema-based separation, and there are **31
+non-`pg_` schemas** (2026-12-17, Supabase-managed ones included), not the five the February
+primer listed.
 
-Application schemas, with relation counts as of the date above:
+Application schemas, with relation counts on 2026-12-17:
 
 | schema | tables | notes |
 | --- | --- | --- |
-| `public` | 14 + 15 views | identity extension, cross-product views |
-| `inform` | 33 + 7 views | compass, topics, stances, seasons |
-| `connect` | 18 + 3 views | profiles, communities, conversations |
+| `public` | 13 + 13 views | identity extension, cross-product views |
+| `inform` | 38 + 7 views | compass, topics, stances, seasons |
+| `connect` | 19 + 3 views | profiles, communities, conversations |
 | `empower` | 2 | currently empty |
-| `essentials` | 78 + 8 views | the largest schema in the project |
-| `treasury` | 40 | Treasury Tracker |
-| `transparent_motivations` | 13 | campaign finance |
+| `essentials` | 100 + 12 views + 1 matview | the largest schema in the project |
+| `treasury` | 44 + 2 views | Treasury Tracker |
+| `transparent_motivations` | 23 + 1 matview | campaign finance |
 | `trivia`, `validation_quests` | 13 each | |
-| `meetings` | 15 | |
-| `civic_spaces` | 12 | |
+| `meetings` | 17 | |
+| `civic_spaces` | 12 | includes the Connect profile table behind `public.connected_profiles` |
 | `listening` | 9 | |
 | `compass_deprecated` | 8 | retired compass tables, still present |
-| `judicial`, `staging`, `civic`, `steward`, `id_vault` | 1–6 each | |
+| `ops` | 5 | job run log, reach and read stats, archive holds (new since 2026-11) |
+| `behavior` | 4 | pseudonyms and name holds (new since 2026-11) |
+| `judicial`, `staging`, `civic`, `steward`, `id_vault` | 2–6 each | |
 
 Supabase-managed (`auth`, `storage`, `realtime`, `vault`, `extensions`, `net`, `cron`,
-`supabase_migrations`) are not listed.
+`graphql`, `graphql_public`, `supabase_migrations`) are not listed.
+
+**PostGIS lives in `extensions`, not `public`** (Supabase moved it, and `btree_gist`, on
+2026-12-16). The `ev_api` role has `extensions` on its search path; the Data API's
+`authenticator` role does not, so an unqualified PostGIS call in a function reached through the
+Data API fails with "function … does not exist" (42883). Schema-qualify PostGIS calls
+(`extensions.st_…`) or pin `search_path` in the function. Do not fix it by exposing
+`extensions` to the Data API.
 
 **Always prefix.** `inform.compass_responses`, never bare `compass_responses` — and this applies
 to the profile tables too.
@@ -193,11 +208,17 @@ SUPABASE_SERVICE_ROLE_KEY=   # server-side only
 
 ### Render
 
-Hosting, in **two shapes** — the February primer described only the first.
+Hosting, in **three shapes** — the February primer described only the first. On 2026-12-17
+Render held 6 web services, 14 static sites and 14 cron jobs.
 
-**Web Service** (Express API). `ev-accounts` runs this way and serves
-`https://accounts-api.empowered.vote`. All routes carry the `/api/` prefix. Use
-`process.env.PORT`. Cold starts on the free tier are slow; UptimeRobot mitigates.
+**Web Service** (a Node server). Two are running: `ev-accounts-api` (Express, on the
+`standard` plan) serves `https://accounts-api.empowered.vote`, and `empowered-listening` runs
+Next.js. All accounts-API routes carry the `/api/` prefix. Use `process.env.PORT`. Four older
+web services are suspended on purpose: `focused-communities`, `civic-trivia-backend`,
+`empowered-validation-quests` and `civic-spaces-slice-assignment`.
+
+**Cron Job.** Scheduled ev-accounts jobs run as Render cron jobs named `ev-jobs-*` (LegiScan,
+FEC, campaign-finance imports, trivia, reach report, job health and others).
 
 **Static Site** (built SPA). Focused Communities runs this way at
 `focused-communities-frontend.onrender.com`. Its Express backend is frozen (see that repo's
@@ -205,7 +226,12 @@ Hosting, in **two shapes** — the February primer described only the first.
 deliberately. **A static site serves `index.html` for every unmatched path**, which has a
 consequence worth internalising — see UptimeRobot below.
 
-`[OPEN]` Is the Netlify proxy described in February still in front of anything?
+Netlify is gone: no EV repo has a `netlify.toml` or `_redirects` (checked 2026-12-17). The
+February primer's Netlify proxy no longer exists.
+
+`[OPEN]` One AWS piece remains: `empowered.vote`'s content security policy allows
+`*.lambda-url.us-east-1.on.aws`, and `ev-accounts` has an AWS CDK app in `docs/infra`. What
+still runs there needs a ruling.
 
 ### Upstash
 
@@ -225,14 +251,17 @@ try {
 **Check the default branch before you branch.** It is not uniform across the org:
 
 - `master` — `focused-communities`, `ev-accounts`, `Empowered-Listening`,
-  `Civic-Trivia-Championships`, `empowered-validation-quests`
-- `main` — `civic-spaces`, `treasury-tracker`, `ev-ui`, `ev-landing`, `on-the-record`,
-  `empowered-badges`, `ev-qa`, `ev-cto`, `ev-marketer`
+  `Civic-Trivia-Championships`, `empowered-validation-quests`, `transparent-motivations`
+- `main` — `essentials`, `CompassV2`, `read-rank`, `fallacy-finders`, `civic-spaces`,
+  `treasury-tracker`, `ev-ui`, `ev-landing`, `on-the-record`, `empowered-badges`, `ev-qa`,
+  `ev-cto`, `ev-marketer`, `ev-analytics`, `ev-infra`, `ev-context`, `ev-relay`,
+  `empowered-vote-static`
 
-`git switch -c <branch> origin/main` fails outright in five of the fourteen most active repos.
-Run `git remote show origin | grep HEAD` or check the repo page.
+`git switch -c <branch> origin/main` fails outright in every `master` repo. Run
+`git remote show origin | grep HEAD` or check the repo page.
 
-Repository naming is **not** `empowered-[feature-name]`; only two of twenty-eight follow it. The
+Repository naming is **not** `empowered-[feature-name]`; only a handful of the org's 29 repos
+(24 active, 5 archived, 2026-12-17) follow it. The
 live conventions are `ev-*` for shared infrastructure and plain descriptive names for products.
 Do not rename anything to match a pattern that does not exist.
 
@@ -254,12 +283,11 @@ monitor would be green permanently, including while the site is completely broke
 static site by fetching a real asset and asserting on its content type, or monitor the API it
 depends on instead.
 
-### Framer
+### empowered.vote
 
-`[OPEN]` The February primer named Framer as the production frontend. As of the date above,
-`https://empowered.vote` serves hand-written static HTML (~139 KB) behind Cloudflare, with no
-Framer markers in the document. Whether Framer still serves any surface needs a ruling; if not,
-this section should be deleted rather than left to mislead.
+The landing site is the `ev-landing` repo: hand-written static HTML on Render, behind
+Cloudflare (checked 2026-12-17). The February primer named Framer; nothing in production uses
+Framer any more.
 
 ---
 
@@ -332,17 +360,20 @@ Added, from what this audit turned up:
 
 Marked `[OPEN]` above, collected:
 
-1. Is Framer still serving any surface?
-2. Is the Netlify proxy still in front of anything?
-3. Is `civic_spaces.connected_profiles` a deliberate copy, or drift?
-4. `empower.empowered_profiles` has 0 rows — pre-launch, or superseded?
-5. `inform.compass_inferred` — abandoned, or planned and unbuilt?
-6. Stance display: `1.0–5.0, .5 increments user-facing`, or never show 1–5 and randomise order?
-7. Calibration threshold for empowerment, now that 61 topics are live rather than 20.
+1. Two Connect profile tables disagree (`connect` 14 rows, `civic_spaces` 6): which is the tier
+   of record?
+2. What still runs on AWS (Lambda function URLs, the CDK app in `ev-accounts/docs/infra`)?
+3. `empower.empowered_profiles` has 0 rows — pre-launch, or superseded?
+4. `inform.compass_inferred` — never referenced in `ev-accounts`; abandoned, or planned and
+   unbuilt?
+5. Stance display: `1.0–5.0, .5 increments user-facing`, or never show 1–5 and randomise order?
+6. Calibration threshold for empowerment, now that 61 topics are live rather than 20.
+
+Settled on 2026-12-17: Framer serves nothing; the Netlify proxy is gone.
 
 ---
 
-*Verified 2026-11-05 against the live Supabase project, the EmpoweredVote GitHub org (28 repos),
-and production HTTP responses.*
+*Verified 2026-11-05 and re-checked 2026-12-17 against the live Supabase project, the
+EmpoweredVote GitHub org (29 repos), Render and production HTTP responses.*
 *Supersedes the technical half of the February 2026 primer. Philosophy and pillars: [`philosophy.md`](./philosophy.md).*
 *Maintainer: Chris — Founder, Empowered Vote*

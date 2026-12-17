@@ -1,7 +1,9 @@
 # Public API routes
 
 Hand-kept. Regenerate when a frontend adds a route. Samples captured from
-`https://accounts-api.empowered.vote` on 2026-10-16, trimmed: arrays show 2 items, objects 8
+`https://accounts-api.empowered.vote` on 2026-10-16 and re-checked on 2026-12-17 (every GET
+route still answered with the sampled field names, except the two Treasury entries, which were
+rewritten that day), trimmed: arrays show 2 items, objects 8
 fields, 15 lines at most. In local dev, call these as relative paths (`/api/...`); the dev server
 proxies them to the live API.
 
@@ -10,6 +12,19 @@ also call but that are not sampled here include `/api/treasury/budgets/:id/trans
 `/api/treasury/orgs/:id/financial-summary`, `/api/inform/boundary?layer=&geoid=`,
 `/api/agenda-items/:id`, `/api/council-files/:id` and `/api/campaign-finance/politician/:id/council-votes`.
 Before deciding data is missing, search the frontend for an existing call and try it.
+
+Also public and called by a frontend, but not sampled (all answered 200 without signing in on
+2026-12-17):
+
+- Essentials: `/api/essentials/politicians/:id/` + `bills`, `votes`, `endorsements`,
+  `leadership`, `legislative-summary`, `judicial-record`, `legal-donor-activity`,
+  `council-record`, `council-sponsorships`; `/api/essentials/quotes?politician_id=`;
+  `/api/essentials/candidates/search-by-name?q=`; `/api/compass/politicians/:id/citations`,
+  `/api/compass/politicians/:id/research-states`, `/api/compass/politicians/ids`;
+  `/api/council-files/:id/votes`.
+- Treasury: `/api/treasury/aliases`, `/api/treasury/coverage` (about 1.3 MB).
+- On the Record and Civic Spaces: `/api/meetings/:id/agenda-items`,
+  `/api/essentials/bodies/:slug/roster`, `/api/essentials/address-search?address=` (about 250 KB).
 
 `/api/meetings/upcoming` returns `[]` whenever nothing is scheduled; that is a real answer, not an
 error.
@@ -490,48 +505,48 @@ Place search for Read & Rank. Used by: read-rank.
 
 ## Treasury
 
-### `GET /api/treasury/search?q=`
+### `GET /api/treasury/search?q=&city_id=`
 
-Search budget categories. Used by: treasury.
+Search one place's budget categories. Used by: treasury. **Pass `city_id`** (an id from
+`/api/treasury/cities`): on 2026-12-17 the unscoped `?q=` alone answered 500, a backend bug.
+Sample with Bloomington, IN (`city_id=592cc4ec-23ad-4f5f-be93-8be4dd9bc557`, `q=police`):
 
 ```json
 [
  {
-  "categoryId": "5a53cd35-b3d8-4ea6-9eef-515785bf17c1",
-  "budgetId": "f9a32540-e0d0-4c7e-b5fb-d3344f2d4cb3",
-  "categoryName": "Administration of Justice",
-  "plainName": "Justice & law enforcement",
-  "shortDescription": "Federal law enforcement, courts, prisons, and justice grants.",
-  "amount": 83793000000,
-  "percentage": 1.1644657629583348,
+  "categoryId": "d9d62759-48c6-4251-a817-e6f2091884db",
+  "budgetId": "c31b4c46-36d4-4ff1-9287-c0505d4028d9",
+  "categoryName": "Public Safety",
+  "plainName": "Police and Fire Services",
+  "shortDescription": "This fund pays for police, fire department, and emergency services that keep the community safe.",
+  "amount": 51078878.21,
+  "percentage": 22.73465824388765,
   "datasetType": "operating",
-  "…": "6 more fields"
- },
- {
-  "categoryId": "1924a58b-83ce-4239-b4b8-1cf475eba1ec",
-  "budgetId": "10a2cb09-a43f-452d-abf1-57c245b1d57e",
+  "…": "7 more fields: fiscalYear, cityName, cityState, tags, source, confidence"
+ }
+]
 ```
 
-### `GET /api/treasury/cities`
+### `GET /api/treasury/cities?fields=index&datasets=summary`
 
-Cities with budgets (very large: ~80 MB, avoid on page load). Used by: essentials, treasury.
+Places with budgets. Used by: essentials, treasury. **The unfiltered list is no longer served:**
+a bare `/api/treasury/cities` answers 422 `FULL_LIST_TOO_LARGE`. Use the lean index
+(`?fields=index&datasets=summary`, about 15,000 places, 2.8 MB on 2026-12-17), or narrow it with
+`slug`, `entity_type`, `state` or `county_id` (narrowed answers carry the full record, including
+`population`, `geoid` and `available_datasets`).
 
 ```json
 [
  {
-  "id": "e426dbdc-7d08-4f20-93a2-8f5eb53a20b7",
-  "name": "Abbeville County",
-  "state": "SC",
-  "entity_type": "county",
-  "population": 24607,
-  "population_year": null,
+  "id": "94f07f43-b2c7-451d-8596-8085837a9a88",
+  "name": "Abbeville",
+  "state": "GA",
+  "entity_type": "city",
   "county_id": null,
-  "hero_image_url": null,
-  "…": "3 more fields"
- },
- {
-  "id": "fffe10ec-061c-4953-9570-1c5de9c4eb86",
-  "name": "Abbott Township, Potter County",
+  "has_data": true,
+  "latest_year": 2023
+ }
+]
 ```
 
 ### `GET /api/treasury/cities/:id`
