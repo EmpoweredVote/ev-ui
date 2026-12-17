@@ -16,8 +16,8 @@ anything asks you for a secret, stop and ask in the team channel.
 
 1. Install Node.js 20 or later, Git, and the Claude desktop app.
 2. Clone the app you are working on from github.com/EmpoweredVote: essentials, CompassV2,
-   read-rank, treasury-tracker, on-the-record, Civic-Trivia-Championships, civic-spaces or
-   focused-communities. Each repo's `CLAUDE.md` says what is live and what is sample data there.
+   read-rank, treasury-tracker, on-the-record, Civic-Trivia-Championships, civic-spaces,
+   focused-communities, Empowered-Listening, fallacy-finders or empowered-badges. Each repo's `CLAUDE.md` says what is live and what is sample data there.
 3. Open the repo folder in Claude Code and accept the "trust this folder" prompt. Every Empowered
    Vote repo lists the Empowered Vote plugins, `ev-primer` and `ev-designer`, in its settings, so
    Claude Code adds their marketplace for you and switches them on. You still install them once.

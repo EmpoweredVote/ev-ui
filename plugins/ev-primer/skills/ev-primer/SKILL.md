@@ -1,6 +1,6 @@
 ---
 name: ev-primer
-description: Use when starting work in any Empowered Vote repo (ev-accounts, ev-ui, focused-communities, CompassV2, essentials, read-rank, treasury-tracker, on-the-record, civic-spaces, Empowered-Listening, Fallacy Finders, Civic-Trivia-Championships) — before writing code, proposing architecture, naming a table or schema, choosing a branch, adding a service, or deciding what a feature is allowed to do. Carries the platform's values and three-pillar model, plus the verified state of the shared Supabase project, services and repo conventions.
+description: Use when starting work in any Empowered Vote repo (ev-accounts, ev-ui, focused-communities, CompassV2, essentials, read-rank, treasury-tracker, on-the-record, civic-spaces, Empowered-Listening, Fallacy Finders, Civic-Trivia-Championships, empowered-badges) — before writing code, proposing architecture, naming a table or schema, choosing a branch, adding a service, or deciding what a feature is allowed to do. Carries the platform's values and three-pillar model, plus the verified state of the shared Supabase project, services and repo conventions.
 ---
 
 # Empowered Vote — platform primer
@@ -10,7 +10,7 @@ Two documents sit beside this one. They are split by shelf life, not by topic.
 | File | What it holds | How to treat it |
 | --- | --- | --- |
 | [`philosophy.md`](./philosophy.md) | Values, the three pillars, account tiers as a product model, reputation, gems, roles, data sourcing | Durable. Conflicts with it are design bugs, not trade-offs. |
-| [`infrastructure.md`](./infrastructure.md) | Supabase schemas and real column names, services, repo layouts, the new-feature checklist | Dated. Verified 2026-11-05. Re-check before trusting, and move the date when you do. |
+| [`infrastructure.md`](./infrastructure.md) | Supabase schemas and real column names, services, repo layouts, the new-feature checklist | Dated. Re-checked 2026-12-17. Re-check before trusting, and move the date when you do. |
 
 **Read both before the first line of code.** If you only have room for one, it depends on the
 task: naming, scope and "should we build this" → `philosophy.md`. Schemas, branches, deploys
