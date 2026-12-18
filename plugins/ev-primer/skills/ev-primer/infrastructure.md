@@ -37,9 +37,16 @@ auth.users                          ← Supabase Auth
 Note the schema prefixes. No profile table lives in `public`, and the February primer's
 diagram omitted the prefixes.
 
-`[OPEN]` There are **two** Connect profile tables and they disagree: on 2026-12-17
-`connect.connected_profiles` held 14 rows and `civic_spaces.connected_profiles` held 6. Which one
-is the tier of record ("presence of a row") needs a ruling before anyone builds on either.
+There are **two** tables named `connected_profiles`, and they are not two copies of one thing
+(settled 2026-12-17):
+
+- **`connect.connected_profiles` is the member record of truth**: one row per Connected member,
+  with verification, XP, gems, districts and `account_standing`. "Presence of a row" means here.
+- **`civic_spaces.connected_profiles` is Civic Spaces' own display cache** (name, avatar, theme,
+  a copy of standing). It is written when a member is assigned a slice (`upsertConnectedProfile`)
+  and its standing is mirrored by `accountStandingMirror.ts`. So it holds only members who have
+  joined Civic Spaces: on 2026-12-17, 6 of the 14, every one of them also in `connect`.
+  Posting is enforced by RLS calling `connect.caller_may_write()`, never by this copy.
 
 ### `public.connected_profiles` is a VIEW, not a table
 
@@ -64,7 +71,7 @@ The view is what most consumers read. Two things about it surprise people:
   surface because a document told you flags do not exist.
 
 `empower.empowered_profiles` exists and currently holds **0 rows**. `[OPEN]` Is Empower
-pre-launch, or has the activation path moved?
+pre-launch, or has the activation path moved? (Chris was not sure on 2026-12-17.)
 
 ### Display names
 
@@ -96,7 +103,7 @@ deleted_at            timestamptz    ← soft delete, undocumented
 
 Gone since February: `stance_type`, `stance_text`, `stance_value`, `calibrated_at`.
 **`inform.compass_inferred` does not exist** in any schema. `[OPEN]` Abandoned, or planned and
-not yet built? The February primer stated it as existing and nightly-batched, which is the kind
+not yet built? (Chris was not sure on 2026-12-17.) The February primer stated it as existing and nightly-batched, which is the kind
 of claim that sends someone looking for a job that was never written.
 
 ### The stance tables
@@ -137,10 +144,13 @@ Priority topics" is three times out of date, and it matters because it is writte
 enforcement threshold for empowerment.
 
 `[OPEN]` What is the current calibration requirement — all live topics, or a named subset?
+Not decided as of 2026-12-17.
 
-`[OPEN]` **Stance display.** The February primer says positions are `1.0–5.0, .5 increments
-user-facing`. The rule recorded for Focused Communities is that users are never shown the
-numbers 1–5 and that display order is randomised. These cannot both be current.
+**Stance display (ruled by Chris, 2026-12-17).** Users never see the numbers. A topic's stances
+are a spectrum, shown as their descriptions in spectrum order, and **which end comes first is
+randomised**: sometimes the 1 end is on top, sometimes the 5 end. Nobody should learn that the
+liberal (or conservative) view always sits on top or at the bottom. The `1.0–5.0, .5 increments`
+values are storage, not display. The February primer's "user-facing" was wrong.
 
 ---
 
@@ -229,9 +239,18 @@ consequence worth internalising — see UptimeRobot below.
 Netlify is gone: no EV repo has a `netlify.toml` or `_redirects` (checked 2026-12-17). The
 February primer's Netlify proxy no longer exists.
 
-`[OPEN]` One AWS piece remains: `empowered.vote`'s content security policy allows
-`*.lambda-url.us-east-1.on.aws`, and `ev-accounts` has an AWS CDK app in `docs/infra`. What
-still runs there needs a ruling.
+Two AWS pieces are live (checked 2026-12-17):
+
+- **Route 53 hosts the DNS for `empowered.vote`** (nameservers `ns-*.awsdns-*`). Subdomains
+  point at Render.
+- **A Lambda relays newsletter sign-ups to Givebutter**, so the Givebutter key stays off the page.
+  `ev-landing` calls it from `signup-relay.js`, `newsletter-page.js` and `privacy-page.js`. It
+  accepts POST from `https://empowered.vote` only. This is why the content security policy
+  allows its `lambda-url.us-east-1.on.aws` address. Do not remove that entry.
+
+`[OPEN]` `ev-accounts/docs/infra` is an AWS CDK app from the earlier plan to move the API to AWS
+(API Lambda, cron Lambdas, SQS, S3 + CloudFront). It is not the sign-up Lambda. Whether its
+stack was ever deployed, and is still costing money, needs a look in the AWS console.
 
 ### Upstash
 
@@ -360,16 +379,15 @@ Added, from what this audit turned up:
 
 Marked `[OPEN]` above, collected:
 
-1. Two Connect profile tables disagree (`connect` 14 rows, `civic_spaces` 6): which is the tier
-   of record?
-2. What still runs on AWS (Lambda function URLs, the CDK app in `ev-accounts/docs/infra`)?
-3. `empower.empowered_profiles` has 0 rows — pre-launch, or superseded?
-4. `inform.compass_inferred` — never referenced in `ev-accounts`; abandoned, or planned and
+1. `empower.empowered_profiles` has 0 rows — pre-launch, or superseded?
+2. `inform.compass_inferred` — never referenced in `ev-accounts`; abandoned, or planned and
    unbuilt?
-5. Stance display: `1.0–5.0, .5 increments user-facing`, or never show 1–5 and randomise order?
-6. Calibration threshold for empowerment, now that 61 topics are live rather than 20.
+3. Calibration threshold for empowerment, now that 61 topics are live rather than 20.
+4. Was the `ev-accounts/docs/infra` CDK stack ever deployed, and does any of it still run?
 
-Settled on 2026-12-17: Framer serves nothing; the Netlify proxy is gone.
+Settled on 2026-12-17: Framer serves nothing; the Netlify proxy is gone; `connect` is the
+profile of record and `civic_spaces` is a cache; stance order is randomised and numbers are never
+shown; the live AWS pieces are Route 53 and the sign-up Lambda.
 
 ---
 

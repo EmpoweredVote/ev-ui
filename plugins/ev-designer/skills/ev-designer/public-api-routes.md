@@ -507,8 +507,9 @@ Place search for Read & Rank. Used by: read-rank.
 
 ### `GET /api/treasury/search?q=&city_id=`
 
-Search one place's budget categories. Used by: treasury. **Pass `city_id`** (an id from
-`/api/treasury/cities`): on 2026-12-17 the unscoped `?q=` alone answered 500, a backend bug.
+Search one place's budget categories. Used by: treasury. **`city_id` is required** (an id from
+`/api/treasury/cities`). Unscoped, the search timed out and answered 500 after 30 s; ev-accounts
+#2316 makes it answer 422 `MISSING_PARAM` at once.
 Sample with Bloomington, IN (`city_id=592cc4ec-23ad-4f5f-be93-8be4dd9bc557`, `q=police`):
 
 ```json

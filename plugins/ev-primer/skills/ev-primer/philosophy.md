@@ -70,7 +70,7 @@ Anti-partisan = remove the distorting influence of political parties from inform
 
 ### Pilot Context
 
-**Bloomington, Indiana** (Monroe County) is the launch pilot. Semi-purple, politically diverse, home to Indiana University. UX Researcher Chris Andrews is local. IU political science, philosophy, game design, and CS students are the expected early adopter cohort. When making decisions about local feature scope, this is the reference community.
+There are several pilot areas (2026-12-17). **Bloomington, Indiana** (Monroe County) is the most built out; Los Angeles and some Knight Foundation cities are in progress. Bloomington is the reference community: Semi-purple, politically diverse, home to Indiana University. UX Researcher Chris Andrews is local. IU political science, philosophy, game design, and CS students are the expected early adopter cohort. When making decisions about local feature scope, start from Bloomington, but do not build anything that only works there.
 
 ---
 
@@ -100,7 +100,7 @@ Features: Empowered Essentials, Empowered Compass (calibration), Read & Rank, Fa
 **Core beliefs:** Protect citizen conversations. Difficult discussions are guided by shared values. Only focus on shareable problems.
 **Philosophy:** Authenticated, pseudonymous community. We don't need to know who users are — we need to ensure each person has exactly one voice and lives where they claim. Design cues come from mediation and counseling, not anonymous internet forums.
 
-Features: Civil Civics, Equal Slice, Symposiums, Common Grounds, Issues in Focus, Communal Councils, Tolerance Reach, Awareness Exchange.
+Features: Empowered Listening, Civil Civics, Equal Slice, Symposiums, Common Grounds, Issues in Focus, Communal Councils, Tolerance Reach, Awareness Exchange.
 
 **Key Connect design rules:**
 - Connected users use pseudonyms. Never expose legal identity.
@@ -141,8 +141,8 @@ For Empowered Accounts: **all 20 live Top Priority topics answered** (plus any r
 
 > **Stale number, 2026-11-05.** 61 compass topics are live, not 20. The rule itself —
 > all live topics, role-filtered — may still be right, but the count in it is three times
-> out of date and it is written as an enforcement threshold. See open question 7 in
-> `infrastructure.md`; do not implement against the number until it is settled.
+> out of date and it is written as an enforcement threshold. See the calibration question in
+> `infrastructure.md` (not decided as of 2026-12-17); do not implement against the number until it is settled.
 
 Topics are role-filtered: a city council candidate does not need to calibrate on foreign policy topics. A US Congress candidate does. Role relevance is stored in `inform.compass_topic_roles`.
 
@@ -201,7 +201,7 @@ This is important context for Inform features that depend on external data:
 
 **Partner strategy:** League of Women Voters has aligned mission and existing local chapter infrastructure. Partnership is a likely path for distributed data entry at scale.
 
-**Pilot data scope:** Bloomington pilot uses manually curated data for Monroe County, Indiana. This is intentional — tight quality control before automating.
+**Pilot data scope:** Bloomington's data for Monroe County, Indiana, was curated by hand first, on purpose — tight quality control before automating. The other pilot areas (Los Angeles, some Knight cities) are being built out the same way.
 
 
 ---
