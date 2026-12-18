@@ -69,20 +69,13 @@ function drawTorso(ctx, j, cfg) {
   ctx.stroke();
 }
 
-// Erase (destination-out) whatever `fn` draws, outside the given joint discs.
-function cutRegion(g, cfg, rf, discs, lw, fn) {
+// A prop's cut: erase (destination-out) whatever `pathFn` draws on a cutting context, inside
+// save/restore (a prop may change any state).
+function propCut(g, rf, pathFn) {
   g.save();
-  const r = cfg.torsoW / 2 + lw / 2 + rf;
-  for (const q of discs) {
-    g.beginPath();
-    g.rect(-1e5, -1e5, 2e5, 2e5);
-    g.moveTo(q.x + r, q.y);
-    g.arc(q.x, q.y, r, 0, Math.PI * 2);
-    g.clip('evenodd');
-  }
   g.globalCompositeOperation = 'destination-out';
   g.strokeStyle = g.fillStyle = '#000';
-  fn(g);
+  pathFn(cutContext(g, rf));
   g.restore();
 }
 
@@ -140,63 +133,70 @@ export function drawFigure(g, j, cfg = CFG, opts = {}) {
 
   const rf = rimUnits(opts);
   const fr = opts.arm === 'L' ? 'L' : 'R', bk = fr === 'R' ? 'L' : 'R';
-  let drawn = false;   // has any part been drawn yet? (the first part cuts only with cutFirst)
-
-  const part = (fill, cutFn, discs = [], lw = 0) => {
-    if (rf > 0 && (drawn || opts.cutFirst)) cutRegion(g, cfg, rf, discs, lw, cutFn);
-    fill();
-    drawn = true;
-  };
-  const propCut = (pathFn) => cutRegion(g, cfg, rf, [], 0, (x) => pathFn(cutContext(x, rf)));
-  // a built-in prop: rimmed by re-running its own drawing on a cutting context
-  const prop = (fn) => part(() => fn(g), (x) => fn(cutContext(x, rf)));
-
   const legW = cfg.legW, armW = cfg.armW;
-  const leg = (s, w) => { capsule(g, j['hip' + s], j['k' + s], w); capsule(g, j['k' + s], j['f' + s], w); };
-  const arm = (s, w) => { capsule(g, j['s' + s], j['e' + s], w); capsule(g, j['e' + s], j['h' + s], w); };
-  const nearLegCut = () => {
-    for (const [a, b, c, d] of [[j.hipR, j.kR, j.hipL, j.kL], [j.kR, j.fR, j.kL, j.fL]]) {
-      if (!parallel(a, b, c, d)) capsule(g, a, b, legW + 2 * rf);
-    }
-  };
-  const nearArmCut = () => {
-    const segs = [[j['s' + fr], j['e' + fr], j['s' + bk], j['e' + bk]], [j['e' + fr], j['h' + fr], j['e' + bk], j['h' + bk]]];
-    for (const [a, b, c, d] of segs) {
-      if (!parallel(a, b, j.P, j.shoulderC) && !parallel(a, b, c, d)) capsule(g, a, b, armW + 2 * rf);
-    }
-  };
-  const head = (r) => { g.beginPath(); g.arc(j.H.x, j.H.y, r, 0, Math.PI * 2); g.fill(); };
+  // Body parts are drawn by flat helpers, not per-call closures: a crowd draws ~100 figures a
+  // frame, and the allocations showed in the profile. Cuts: see `Cut` below.
+  const k = rf > 0 ? new Cut(g, color) : null;
+  let cuts = !!opts.cutFirst;   // the first part drawn only cuts with cutFirst
 
-  const farLeg = () => part(() => leg('L', legW), () => leg('L', legW + 2 * rf));
-  const farArm = () => part(() => arm(bk, armW), () => arm(bk, armW + 2 * rf));
-  const torso = () => { drawTorso(g, j, cfg); drawn = true; };   // never cuts
-  const nearLeg = () => part(() => leg('R', legW), nearLegCut, [j.hipR], legW);
-  const headPart = () => part(() => head(cfg.R), () => head(cfg.R + rf));
-  const nearArm = () => {
-    if (rf > 0) cutRegion(g, cfg, rf, [j['s' + fr]], armW, nearArmCut);
-    if (opts.prop) opts.prop(g, rf, rf > 0 ? propCut : noCut);
-    arm(fr, armW);
-    drawn = true;
+  // a built-in prop: rimmed by re-running its own drawing on a cutting context
+  const prop = (fn) => {
+    if (k && cuts) propCut(g, rf, fn);
+    fn(g);
+    cuts = true;
   };
 
   // office chair sits BEHIND the figure (draw first so the body occludes it)
   if (opts.chair) prop((c) => drawChair(c, j, opts.chairColor || color));
 
-  if (opts.order === 'leremy') {
-    // CTC's order. CTC quirk kept for parity: with arm 'L' the right arm is not drawn at all.
-    farLeg();
-    if (fr !== 'L') farArm();
-    torso();
-    nearLeg();
-    nearArm();
-    headPart();
-  } else {
-    farLeg();
-    farArm();
-    torso();
-    nearLeg();
-    headPart();
-    nearArm();
+  const leremy = opts.order === 'leremy';
+  // far leg
+  if (k && cuts) { k.on(); limb(g, j.hipL, j.kL, j.fL, legW + 2 * rf); k.off(); }
+  limb(g, j.hipL, j.kL, j.fL, legW);
+  cuts = true;   // every later part cuts
+  // far arm. CTC quirk kept for parity: in 'leremy' order with arm 'L' the right arm is not
+  // drawn at all.
+  if (!leremy || fr !== 'L') {
+    const s = j['s' + bk], e = j['e' + bk], h = j['h' + bk];
+    if (k) { k.on(); limb(g, s, e, h, armW + 2 * rf); k.off(); }
+    limb(g, s, e, h, armW);
+  }
+  drawTorso(g, j, cfg);   // never cuts
+  // near leg: its segments' cuts, outside the hip disc, unless within 22° of the far leg
+  if (k) {
+    const c1 = !parallel(j.hipR, j.kR, j.hipL, j.kL), c2 = !parallel(j.kR, j.fR, j.kL, j.fL);
+    // a cut with nothing to stroke is skipped outright (same pixels, no clip)
+    if (c1 || c2) {
+      k.clipped(cfg, rf, j.hipR, legW);
+      if (c1) capsule(g, j.hipR, j.kR, legW + 2 * rf);
+      if (c2) capsule(g, j.kR, j.fR, legW + 2 * rf);
+      g.restore();
+    }
+  }
+  limb(g, j.hipR, j.kR, j.fR, legW);
+  if (leremy) { nearArm(); head(); } else { head(); nearArm(); }
+
+  function head() {
+    if (k) { k.on(); disc(g, j.H, cfg.R + rf); k.off(); }
+    disc(g, j.H, cfg.R);
+  }
+  function nearArm() {
+    const s = j['s' + fr], e = j['e' + fr], h = j['h' + fr];
+    if (k) {
+      const sb = j['s' + bk], eb = j['e' + bk], hb = j['h' + bk];
+      const c1 = !parallel(s, e, j.P, j.shoulderC) && !parallel(s, e, sb, eb);
+      const c2 = !parallel(e, h, j.P, j.shoulderC) && !parallel(e, h, eb, hb);
+      if (c1 || c2) {
+        k.clipped(cfg, rf, s, armW);
+        if (c1) capsule(g, s, e, armW + 2 * rf);
+        if (c2) capsule(g, e, h, armW + 2 * rf);
+        g.restore();
+      }
+    }
+    if (opts.prop) {
+      opts.prop(g, rf, k ? (pathFn) => propCut(g, rf, pathFn) : noCut);
+    }
+    limb(g, s, e, h, armW);
   }
 
   // built-in props, in CTC's order, all over the body
@@ -204,11 +204,13 @@ export function drawFigure(g, j, cfg = CFG, opts = {}) {
     const hand = j['h' + fr], elb = j['e' + fr];
     prop((c) => drawMegaphone(c, hand, elb, j.H, opts.megaColor || MEGA_COLOR));
   }
-  const mx = (j.hR.x + j.hL.x) / 2, my = (j.hR.y + j.hL.y) / 2;
-  // open book between the hands, tilted for a reading perspective
-  if (opts.book) prop((c) => drawBook(c, mx, my, color, -0.24));
-  // smartphone cupped low in both hands (doomscrolling)
-  if (opts.phone) prop((c) => drawPhone(c, mx, my, color, opts.phoneRot != null ? opts.phoneRot : -0.16));
+  if (opts.book || opts.phone) {
+    const mx = (j.hR.x + j.hL.x) / 2, my = (j.hR.y + j.hL.y) / 2;
+    // open book between the hands, tilted for a reading perspective
+    if (opts.book) prop((c) => drawBook(c, mx, my, color, -0.24));
+    // smartphone cupped low in both hands (doomscrolling)
+    if (opts.phone) prop((c) => drawPhone(c, mx, my, color, opts.phoneRot != null ? opts.phoneRot : -0.16));
+  }
   // Charlie Brown exhaustion swirl over the head
   if (opts.swirl) prop((c) => drawSwirl(c, j.H, cfg.R, color, opts.time || 0));
   // laptop resting on the knees
@@ -219,6 +221,50 @@ export function drawFigure(g, j, cfg = CFG, opts = {}) {
   if (opts.cane) prop((c) => drawCane(c, j, color));
   if (opts.paddle) prop((c) => drawPaddleball(c, j, color, opts.time || 0));
 }
+
+// An opaque colour erases exactly like '#000' under destination-out (only alpha counts), so
+// for these the cut keeps the figure colour and skips two style swaps (and their re-parse).
+const OPAQUE_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+/**
+ * The cut state for one figure. `on()`/`off()` bracket an unclipped cut by switching the
+ * composite op (and, for a non-opaque colour, the styles) and back, with no save/restore.
+ * `clipped(...)` opens a save()d cut clipped outside one joint disc; the caller restore()s.
+ */
+class Cut {
+  constructor(g, color) {
+    this.g = g;
+    this.color = color;
+    this.plain = OPAQUE_HEX.test(color);
+    const op = g.globalCompositeOperation;
+    this.op = typeof op === 'string' ? op : 'source-over';
+  }
+  on() {
+    const g = this.g;
+    g.globalCompositeOperation = 'destination-out';
+    if (!this.plain) g.strokeStyle = g.fillStyle = '#000';
+  }
+  off() {
+    const g = this.g;
+    g.globalCompositeOperation = this.op;
+    if (!this.plain) { g.strokeStyle = this.color; g.fillStyle = this.color; }
+  }
+  clipped(cfg, rf, q, lw) {
+    const g = this.g;
+    g.save();
+    const r = cfg.torsoW / 2 + lw / 2 + rf;
+    g.beginPath();
+    g.rect(-1e5, -1e5, 2e5, 2e5);
+    g.moveTo(q.x + r, q.y);
+    g.arc(q.x, q.y, r, 0, Math.PI * 2);
+    g.clip('evenodd');
+    g.globalCompositeOperation = 'destination-out';
+    if (!this.plain) g.strokeStyle = g.fillStyle = '#000';
+  }
+}
+
+function limb(g, a, b, c, w) { capsule(g, a, b, w); capsule(g, b, c, w); }
+function disc(g, p, r) { g.beginPath(); g.arc(p.x, p.y, r, 0, Math.PI * 2); g.fill(); }
 
 // One offscreen surface per target canvas, reused across frames.
 const SURFACES = new WeakMap();

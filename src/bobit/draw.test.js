@@ -12,19 +12,28 @@ const OLD = { color: '#172B4D', megaColor: '#FFD426' };
 const f3 = (n) => n.toFixed(3);
 const pt = (p) => `${f3(p.x)},${f3(p.y)}`;
 
-// Split a call log into destination-out "cut blocks": from the save() that opens the cut
-// (so its joint-disc clips are included) to the restore() that closes it. Strokes are listed by
-// the lineWidth in force, tracking save/restore.
+// Split a call log into destination-out "cut blocks". A clipped cut (and a prop's cut) is
+// save()d: its block runs from that save() (so its joint-disc clips are included) to the
+// restore() that closes it. An unclipped body cut has no save/restore: its block runs from
+// the destination-out switch to the switch back. Strokes are listed by the lineWidth in
+// force, tracking save/restore.
 function cutBlocks(log) {
   const blocks = [];
   const saves = [];
   let cur = null;
   log.forEach((op, i) => {
     if (op === 'save()') saves.push(i);
-    if (op === 'globalCompositeOperation="destination-out"' && !cur) cur = { start: saves.at(-1), depth: saves.length };
+    if (op === 'globalCompositeOperation="destination-out"' && !cur) {
+      const prev = log[i - 1] || '';
+      cur = prev === 'save()' || prev.startsWith('clip(')
+        ? { start: saves.at(-1), depth: saves.length }
+        : { start: i, open: true };
+    } else if (cur && cur.open && op.startsWith('globalCompositeOperation=')) {
+      blocks.push({ ops: log.slice(cur.start, i + 1), start: cur.start, end: i }); cur = null;
+    }
     if (op === 'restore()') {
       saves.pop();
-      if (cur && saves.length < cur.depth) { blocks.push({ ops: log.slice(cur.start, i + 1), start: cur.start, end: i }); cur = null; }
+      if (cur && !cur.open && saves.length < cur.depth) { blocks.push({ ops: log.slice(cur.start, i + 1), start: cur.start, end: i }); cur = null; }
     }
   });
   for (const b of blocks) {
@@ -120,22 +129,22 @@ describe('rims', () => {
 
   it('at REST no near-limb cut is issued (every near segment hits the 22° skip)', () => {
     const blocks = cutBlocks(run(restJ, { rim: 2 }));
-    // far arm (whole limb), near leg (clipped, empty), head, near arm (clipped, empty)
+    // far arm (whole limb), head. The near leg's and near arm's cuts would stroke nothing, so
+    // they are skipped outright: no save, no clip.
     expect(blocks.map((b) => [b.strokes, b.clips, b.fills])).toEqual([
       [[CFG.armW + 4, CFG.armW + 4], 0, 0],
-      [[], 1, 0],
       [[], 0, 1],
-      [[], 1, 0],
     ]);
+    expect(run(restJ, { rim: 2 }).some((o) => o.startsWith('clip('))).toBe(false);
     // cutFirst adds only the far leg's cut in front
     const first = cutBlocks(run(restJ, { rim: 2, cutFirst: true }));
     expect(first[0].strokes).toEqual([CFG.legW + 4, CFG.legW + 4]);
-    expect(first.slice(1).map((b) => b.strokes)).toEqual([[CFG.armW + 4, CFG.armW + 4], [], [], []]);
+    expect(first.slice(1).map((b) => b.strokes)).toEqual([[CFG.armW + 4, CFG.armW + 4], []]);
   });
 
   it('head cut is an arc of radius R + e', () => {
     const blocks = cutBlocks(run(restJ, { rim: 2 }));
-    expect(blocks[2].ops).toContain(`arc(${pt(restJ.H)},${f3(CFG.R + 2)},0.000,${f3(Math.PI * 2)})`);
+    expect(blocks[1].ops).toContain(`arc(${pt(restJ.H)},${f3(CFG.R + 2)},0.000,${f3(Math.PI * 2)})`);
   });
 
   it('raised right arm: near-arm cut issued at armW + 2e where not parallel to the far arm', () => {
@@ -151,6 +160,18 @@ describe('rims', () => {
     expect(near.ops).toContain(`moveTo(${pt(j.eR)})`);
     // the joint-disc exclusion radius is torsoW/2 + armW/2 + e
     expect(near.ops).toContain(`arc(${pt(j.sR)},${f3(CFG.torsoW / 2 + CFG.armW / 2 + 2)},0.000,${f3(Math.PI * 2)})`);
+  });
+
+  it('an opaque hex colour cuts without style swaps; any other colour cuts in #000', () => {
+    const j = computePose({ ...REST, armRU: 150, armRF: 100 });
+    const swaps = (color) => run(j, { rim: 2, color }).filter((o) => o === 'strokeStyle="#000"').length;
+    expect(swaps('#00657C')).toBe(0);
+    expect(swaps('#abc')).toBe(0);
+    expect(swaps('rgba(0,101,124,0.5)')).toBeGreaterThan(0);
+    // and every unclipped cut switches the composite op back to what it was
+    const log = run(j, { rim: 2, color: 'rgba(0,101,124,0.5)' });
+    const ops = log.filter((o) => o.startsWith('globalCompositeOperation='));
+    expect(ops.filter((o) => o.endsWith('"source-over"')).length).toBe(ops.filter((o) => o.endsWith('"destination-out"')).length - 1);
   });
 
   it('rim 0 issues no cuts at all', () => {
