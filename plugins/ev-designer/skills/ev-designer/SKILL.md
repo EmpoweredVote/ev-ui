@@ -89,6 +89,9 @@ Claude artifact may fetch only its own origin, and the API's CORS list excludes 
   and light blue never go on white as text, and coral only as large text.
 - Anti-partisan: never colour-code people or positions by party, and never use red-versus-blue
   coding. Party labels are a last resort, never the headline (ev-primer, `philosophy.md`).
+- Compass stances: never show the 1–5 numbers. Show the stance descriptions in spectrum order
+  and randomise which end comes first, so neither the liberal nor the conservative view always
+  sits on top (ruled 2026-12-17; ev-primer, `infrastructure.md`).
 
 ## 9. Bobits
 
