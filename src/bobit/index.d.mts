@@ -163,7 +163,7 @@ export interface BobitProps {
   /** Figure colour. Default `DEFAULT_COLOR` for light or dark. */
   color?: string;
   dark?: boolean;
-  /** Canvas height (and width) in CSS px. Default 120. */
+  /** Canvas height in CSS px (width follows the motion envelope, 7:9). Default 120. */
   size?: number;
   /** Rim width in CSS px. Default 2; 0 = off. */
   rim?: number;
