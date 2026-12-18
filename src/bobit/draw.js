@@ -223,22 +223,27 @@ export function drawFigure(g, j, cfg = CFG, opts = {}) {
 // One offscreen surface per target canvas, reused across frames.
 const SURFACES = new WeakMap();
 
+/** Make an offscreen `{ canvas, ctx }` (OffscreenCanvas or a DOM canvas), or null with no DOM. */
+export function createSurface(w, h) {
+  try {
+    let oc = null;
+    if (typeof OffscreenCanvas !== 'undefined') oc = new OffscreenCanvas(w, h);
+    else if (typeof document !== 'undefined') {
+      oc = document.createElement('canvas');
+      oc.width = w; oc.height = h;
+    }
+    const o = oc && oc.getContext('2d');
+    return o ? { canvas: oc, ctx: o } : null;
+  } catch { return null; }
+}
+
 function surfaceFor(ctx) {
   const cv = ctx.canvas;
   if (!cv || typeof cv !== 'object' || !(cv.width > 0) || !(cv.height > 0)) return null;
   if (typeof ctx.getTransform !== 'function') return null;
   let s = SURFACES.get(cv);
   if (s === undefined) {
-    let oc = null, o = null;
-    try {
-      if (typeof OffscreenCanvas !== 'undefined') oc = new OffscreenCanvas(cv.width, cv.height);
-      else if (typeof document !== 'undefined') {
-        oc = document.createElement('canvas');
-        oc.width = cv.width; oc.height = cv.height;
-      }
-      o = oc && oc.getContext('2d');
-    } catch { o = null; }
-    s = o ? { canvas: oc, ctx: o } : null;
+    s = createSurface(cv.width, cv.height);
     SURFACES.set(cv, s);   // a failure is remembered too, so we don't retry every frame
   }
   if (!s) return null;
@@ -313,10 +318,11 @@ export function drawBatched(ctx, j, cfg = CFG, color = DEFAULT_COLOR.light) {
 
 /**
  * Whether these draw options describe a plain monochrome figure that may take the batched
- * path. Every prop flag, `arm` and the app `prop` hook disqualify it. (Rims are not
- * considered: `drawBatched` never draws rims.)
+ * path. Every prop flag, `arm` and the app `prop` hook disqualify it, and so does an explicit
+ * `rim > 0` (`drawBatched` never draws rims; an undefined rim keeps CTC's behaviour).
  */
 export function canBatch(opts = {}) {
+  if (typeof opts.rim === 'number' && opts.rim > 0) return false;
   return !(
     opts.mega || opts.book || opts.phone || opts.swirl || opts.laptop ||
     opts.chair || opts.desk || opts.cane || opts.paddle || opts.arm || opts.prop

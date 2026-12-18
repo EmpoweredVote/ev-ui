@@ -94,6 +94,8 @@ describe('parity with CTC (rim 0, Leremy order, old colours)', () => {
     expect(canBatch({ book: true })).toBe(false);
     expect(canBatch({ prop: () => {} })).toBe(false);
     expect(canBatch({ card: true })).toBe(true);
+    expect(canBatch({ rim: 2 })).toBe(false);
+    expect(canBatch({ rim: 0 })).toBe(true);
   });
 
   it('exports roundRectPath', () => {
