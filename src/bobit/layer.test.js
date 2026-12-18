@@ -79,6 +79,53 @@ describe('createLayer', () => {
     expect([sc.width, sc.height]).toEqual([400, 300]);
   });
 
+  it('opts.transform draws that figure under main x transform; plain figures stay at main', () => {
+    const { layer, main, surf } = setup();
+    main.getTransform = () => ({ a: 2, b: 0, c: 0, d: 2, e: 10, f: 0 });
+    layer.begin();
+    layer.add(j, CFG, { color: '#a', groundY: 1, transform: [-0.5, 0, 0, 0.5, 100, 40] });
+    layer.add(j, CFG, { color: '#b', groundY: 2 });
+    layer.add(j, CFG, { color: '#c', groundY: 3, transform: { a: 1, b: 0, c: 0, d: 1, e: 5, f: 6 } });
+    layer.end();
+    const tf = surf.log.filter((l) => l.startsWith('setTransform('));
+    expect(tf).toEqual([
+      'setTransform(1.000,0.000,0.000,1.000,0.000,0.000)',   // begin(): clear at identity
+      'setTransform({"a":2,"b":0,"c":0,"d":2,"e":10,"f":0})', // end(): the main transform
+      'setTransform(-1.000,0.000,0.000,1.000,210.000,80.000)',
+      'setTransform({"a":2,"b":0,"c":0,"d":2,"e":10,"f":0})', // back to main for #b
+      'setTransform(2.000,0.000,0.000,2.000,20.000,12.000)',
+      'setTransform({"a":2,"b":0,"c":0,"d":2,"e":10,"f":0})', // and back to main at the end
+    ]);
+    // each figure is drawn after its own transform
+    const at = (c) => surf.log.indexOf(`strokeStyle="${c}"`);
+    expect(at('#a')).toBeGreaterThan(surf.log.indexOf(tf[2]));
+    expect(at('#b')).toBeGreaterThan(surf.log.indexOf(tf[3], surf.log.indexOf(tf[2])));
+    expect(at('#c')).toBeGreaterThan(surf.log.indexOf(tf[4]));
+  });
+
+  it('without a surface, transformed figures leave the main transform as it was', () => {
+    const main = rec();
+    main.getTransform = () => ({ a: 1.5, b: 0, c: 0, d: 1.5, e: 0, f: 0 });
+    const layer = createLayer({ width: 10, height: 10, getContext: () => main }, { createSurface: () => null });
+    layer.begin(); layer.add(j, CFG, { groundY: 0, transform: [2, 0, 0, 2, 3, 4] }); layer.end();
+    const tf = main.log.filter((l) => l.startsWith('setTransform('));
+    expect(tf).toEqual(['setTransform(3.000,0.000,0.000,3.000,4.500,6.000)', 'setTransform({"a":1.5,"b":0,"c":0,"d":1.5,"e":0,"f":0})']);
+  });
+
+  it('an empty layer skips the composite, and begin() skips a clear it does not need', () => {
+    const { layer, main, surf } = setup();
+    const clears = () => surf.log.filter((l) => l.startsWith('clearRect')).length;
+    layer.begin(); layer.end();
+    expect(main.log.some((l) => l.startsWith('drawImage'))).toBe(false);
+    expect(clears()).toBe(1);   // the first begin() clears: the surface is new to us
+    layer.begin(); layer.end();
+    expect(clears()).toBe(1);   // nothing was drawn since, so no clear
+    layer.begin(); layer.add(j, CFG, { groundY: 0 }); layer.end();
+    expect(main.log.filter((l) => l.startsWith('drawImage')).length).toBe(1);
+    layer.begin();
+    expect(clears()).toBe(2);   // figures were drawn, so this one clears
+  });
+
   it('falls back to drawing on the main context when no surface can be made', () => {
     const main = rec();
     const layer = createLayer({ width: 10, height: 10, getContext: () => main }, { createSurface: () => null });

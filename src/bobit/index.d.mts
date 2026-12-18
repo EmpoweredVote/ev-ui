@@ -35,11 +35,16 @@ export declare function makeGait(g: GaitSpec): Animation;
 export declare function heaveBend(t: number): number;
 
 // ---- Loops ----------------------------------------------------------------------------
-/** A Leremy loop: `frame(t)` returns the pose at `t` seconds. Staging flags are optional. */
+/**
+ * Per-figure variant for loops that take one (greet, carryGrip, highfive): `hand` picks the
+ * arm, `hz` the wave rate. Loops without variants ignore it.
+ */
+export interface AnimVars { hand?: "R" | "L"; hz?: number }
+/** A Leremy loop: `frame(t, vars?)` returns the pose at `t` seconds. Staging flags are optional. */
 export interface Animation {
   label?: string;
   mood?: string;
-  frame(t: number): Pose;
+  frame(t: number, vars?: AnimVars): Pose;
   seated?: boolean; rope?: boolean;
   swirl?: boolean; book?: boolean; cane?: boolean; paddle?: boolean;
   chair?: boolean; desk?: boolean; mega?: boolean; phone?: boolean; laptop?: boolean;
@@ -136,9 +141,23 @@ export interface Surface { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: Can
 export declare function createSurface(w: number, h: number): Surface | null;
 
 // ---- Crowds ---------------------------------------------------------------------------
+/** A 2D affine transform: `[a, b, c, d, e, f]` as in `setTransform`, or a DOMMatrix-like object. */
+export type Transform2D =
+  | [a: number, b: number, c: number, d: number, e: number, f: number]
+  | { a: number; b: number; c: number; d: number; e: number; f: number };
+export interface LayerFigureOpts extends DrawOpts {
+  /** Depth: figures draw back to front by ascending groundY. */
+  groundY?: number;
+  /**
+   * The figure's own transform in CSS px, applied on top of the layer's (main) transform.
+   * With it, give joints in figure units and pass the matching `scale`, so rims stay `rim`
+   * CSS px and built-in props draw at the figure's scale.
+   */
+  transform?: Transform2D;
+}
 export interface Layer {
   begin(): void;
-  add(joints: Joints, cfg?: Cfg, opts?: DrawOpts): void;
+  add(joints: Joints, cfg?: Cfg, opts?: LayerFigureOpts): void;
   end(): void;
 }
 export declare function createLayer(
