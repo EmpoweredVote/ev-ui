@@ -11,6 +11,8 @@ vi.mock('./draw.js', async (importOriginal) => {
 import { draw } from './draw.js';
 import { Bobit } from './Bobit.jsx';
 import { stillTime, getMove } from './moves.js';
+import { LOOPS } from './poses.js';
+import { ACTS } from './acts.js';
 
 let rafQueue, rafCalls, cancelCalls, nextId, now;
 let mqlListeners, reduced, ioCb, recorder;
@@ -72,8 +74,7 @@ describe('<Bobit>', () => {
     expect(o.dpr).toBe(2);
     expect(o.rim).toBe(3);
     expect(o.color).toBe('#59B0C4');
-    expect(o.scale).toBeGreaterThan(0.3);
-    expect(o.scale).toBeLessThan(0.4);
+    expect(o.scale).toBeCloseTo(100 / 360, 5);
     window.devicePixelRatio = 1;
   });
 
@@ -161,6 +162,38 @@ describe('<Bobit>', () => {
     render(<Bobit move="nope-typo" />);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/nope-typo/);
+  });
+
+  it('keeps every joint of every move inside the canvas (fixed envelope, same scale for all)', () => {
+    const SIZE = 200;
+    const names = [...Object.keys(LOOPS), ...Object.keys(ACTS).map((n) => 'act:' + n)];
+    const scales = new Set();
+    const bad = [];
+    for (const name of names) {
+      draw.mockClear();
+      recorder.log.length = 0;
+      const { container, unmount } = render(<Bobit move={name} size={SIZE} />);
+      const cv = container.querySelector('canvas');
+      const W = cv.width, Hh = cv.height;
+      const check = () => {
+        const tf = [...recorder.log].reverse().find((l) => l.startsWith('setTransform(') && l.split(',').length === 6);
+        const [a, , , , e, f] = tf.slice(13, -1).split(',').map(Number);
+        const j = draw.mock.calls[draw.mock.calls.length - 1][1];
+        scales.add(a.toFixed(4));
+        for (const [k, p] of Object.entries(j)) {
+          if (!p || typeof p !== 'object') continue;
+          const r = k === 'H' ? 30 : 7;
+          const x = a * p.x + e, y = a * p.y + f;
+          if (x - a * r < 0 || x + a * r > W || y - a * r < 0 || y + a * r > Hh) bad.push(name + ':' + k);
+        }
+        recorder.log.length = 0;
+      };
+      check();
+      for (let i = 0; i < 400; i++) { step(50); check(); }
+      unmount();
+    }
+    expect([...new Set(bad)]).toEqual([]);
+    expect(scales.size).toBe(1);
   });
 
   it('cancels its frame on unmount', () => {
