@@ -1,0 +1,67 @@
+// Still poses: under reduced motion every move is drawn once, at the single frame that best
+// shows the action (the product owner's rule). Seconds into the move: loop time for loops
+// (the `t` passed to `frame`), real (wall) time for keyed acts. Acts are keyed `act:<name>` so
+// they never clash with the loop of the same name.
+//
+// This table is the one source of truth: acts.js reads its acts' `still` from here.
+// Picked from the contact sheet (.planning/bobit-engine-merge/tools/contact-sheet.html).
+export const STILLS = {
+  bored: 1.39,
+  friendly: 0.47,
+  present: 0.5,
+  shrug: 1.0,
+  confused: 6.25,
+  spent: 1.0,
+  notlistening: 0.5,
+  witsend: 1.1,
+  exhausted: 0.71,
+  sassy: 0.63,
+  // Gaits: full stride (makeGait's sw = 1). Its "passing" frame (sw = 0) has both legs straight
+  // together and reads as standing; the design's passing-pose rule is for Stick's walk study.
+  stroll: 0.25,
+  shuffle: 0.333,
+  strut: 0.227,
+  scurry: 0.109,
+  march: 0.208,
+  sneak: 0.385,
+  trudge: 0.455,
+  carry: 0.278,
+  hefty: 0.333,
+  climb: 0.9,
+  rope: 0.385,
+  peek: 2.0,
+  jump: 1.04,
+  sit: 1.3,
+  read: 0.9,
+  holdannoyed: 0.5,
+  annoyed: 0.63,
+  greet: 1.09,
+  greetseat: 1.09,
+  standstill: 0,
+  paddleball: 0.333,
+  toddle: 0.167,
+  elder: 0.5,
+  elderangry: 0.227,
+  fall: 1.0,
+  scold: 0.42,
+  toddlemarch: 0.192,
+  presentup: 0.227,
+  heave: 0.6,
+  heave2: 0.6,
+  painhop: 2.7,
+  walk: 0.25,
+  carryGrip: 0.278,
+  cheer: 0.238,
+  dance: 0.227,
+  bow: 0.7,
+  clap: 0.074,
+  highfive: 0.096,
+  splayed: 0,
+  flail: 3.0,
+  offer: 0.357,
+  ponder: 0.556,
+  // Keyed acts, in real (wall) seconds.
+  'act:wave': 1.9,
+  'act:jump': 0.95,
+  'act:shrug': 1.5,
+};
