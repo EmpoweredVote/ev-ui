@@ -308,9 +308,11 @@ function surfaceFor(ctx) {
 }
 
 /**
- * Draw a figure (CTC's signature). With rims on (`rim > 0`, the default) and no `cutFirst`,
- * the figure is drawn on an offscreen surface the size of `ctx.canvas` (with ctx's current
- * transform) and composited in one drawImage, so the rim gaps never erase the scene behind.
+ * Draw a figure (CTC's signature). For single figures only: with rims on, each call clears
+ * and composites a canvas-sized offscreen surface, so crowds use `createLayer` (layer.js).
+ *
+ * With rims on (`rim > 0`, the default) and no `cutFirst`, the figure is drawn on an
+ * offscreen surface the size of `ctx.canvas` (with ctx's current transform) and composited in one drawImage, so the rim gaps never erase the scene behind.
  * With `rim: 0`, or `cutFirst` (the caller's ctx is already a figures-only layer), it draws
  * straight onto ctx. If ctx has no real canvas or no surface can be made (no DOM, test
  * recorders), it also draws straight onto ctx, and the rims then erase what is beneath.

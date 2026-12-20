@@ -110,7 +110,8 @@ import { Bobit } from '@empoweredvote/ev-ui/bobit';
 ```
 
   Props: `move` (default `"friendly"`), `color`, `dark` (default false), `size` (canvas height in
-  CSS px, default 120), `rim` (default 2), `className`, `label`. Without `label` the canvas is
+  CSS px, default 120; the width follows the 7:9 aspect ratio, so 120 high is about 93 wide),
+  `rim` (default 2), `className`, `label`. Without `label` the canvas is
   `aria-hidden`; give one only when the figure means something.
 - **Moves.** A `move` is a loop name or a keyed act. Loops (generated from `LOOPS`): bored,
   friendly, present, shrug, confused, spent, notlistening, witsend, exhausted, sassy, stroll,
@@ -140,10 +141,20 @@ import { Bobit } from '@empoweredvote/ev-ui/bobit';
   arbitrary frozen frame. `getMove(name)` and `stillTime(name)` are exported alongside it.
 - **How to key a new move.** New moves are keyed acts, not hand-tuned loops. An act is a set of
   `track` keys, each `[time, { channel: value }, ease]`, in `DEFS` in `src/bobit/acts.js`. Start
-  from the rest keys (`R0`), name only the channels that change (`aRU`/`aRE` right upper arm
-  and elbow, `aLU`/`aLE` left, `lRU`/`lRK` and `lLU`/`lLK` legs, plus `lean`, `head`, `hunch`,
-  `bob`, `air`), and finish with `'hold'`. Eases: `lin`, `io`, `in`, `out`, `snap`, `back`,
-  `step`. `springs` is required (use `{}` for none); `stops` is optional hit-stops.
+  from the rest keys (`R0`), name only the channels that change, and finish with `'hold'`.
+  Body channels: `aRU`/`aRE` right upper arm and elbow, `aLU`/`aLE` left, `lean`, `head`,
+  `hunch`, `x` (slide the whole figure), `bob` (pelvis down, + = lower) and `air` (pelvis and
+  feet up together, a jump). Leg channels depend on the act's `legs`:
+  - `legs: 'ik'` (planted feet, the usual choice): legs move only through foot targets and the
+    pelvis. `fRx`/`fLx` are each foot's x offset from the pelvis line (rest `17` / `-17`), and
+    `fRy`/`fLy` its height above the ground (rest `0`); the knees are solved to reach them. So
+    `bob` bends the knees with the feet planted, and raising `fRy` lifts the right foot.
+    `lRU`/`lRK`/`lLU`/`lLK` are ignored here.
+  - `legs: 'fk'`: `lRU`/`lRK` right thigh and knee, `lLU`/`lLK` left, in degrees; the lowest
+    foot is kept on the ground. The foot targets are ignored here.
+
+  Eases: `lin`, `io`, `in`, `out`, `snap`, `back`, `step`. `springs` is required (use `{}` for
+  none); `stops` is optional hit-stops.
 
 ```js
 nod: { dur: 2, knees: 'forward', legs: 'ik',
@@ -151,8 +162,9 @@ nod: { dur: 2, knees: 'forward', legs: 'ik',
   stops: [{ t: 0.6, hold: 0.06 }],        // optional: freeze 0.06 s at 0.6 s
   keys: [
     [0, R0],
-    [0.5, { head: 12, bob: 3, aRU: 20 }, 'io'],
-    [1.2, { head: -4, bob: 0 }, 'out'],
+    // dip the knees (bob), lift the right foot 8 units and set it forward
+    [0.5, { head: 12, bob: 6, aRU: 20, fRx: 24, fRy: 8 }, 'io'],
+    [1.2, { head: -4, bob: 0, fRx: 17, fRy: 0 }, 'out'],   // foot back down at rest
     [2, 'hold'] ] },
 ```
 

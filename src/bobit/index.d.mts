@@ -81,12 +81,29 @@ export declare function spring(tr: Track, channel: string, dur: number, f?: numb
 export declare function ik(S: Point, T: Point, a: number, b: number, sign: number): { j: Point; e: Point };
 
 // ---- Keyed acts -----------------------------------------------------------------------
-/** The keyed channels of an act (elbow/knee relative). */
+/**
+ * The keyed channels of an act (elbow/knee relative, degrees unless noted).
+ * Which leg channels count depends on the act's `legs`:
+ * - `"ik"` (planted feet): the legs follow the foot targets `fRx`/`fRy`/`fLx`/`fLy` and the
+ *   pelvis (`bob`, `air`); the knees are solved. `lRU`/`lRK`/`lLU`/`lLK` are ignored.
+ * - `"fk"`: the legs follow `lRU`/`lRK`/`lLU`/`lLK`, with the lowest foot kept on the ground;
+ *   the foot targets are ignored.
+ */
 export interface ActKeys {
-  x: number; lean: number; head: number; hunch: number; bob: number; air: number;
+  /** Slide the whole figure sideways (rig units). */
+  x: number;
+  lean: number; head: number; hunch: number;
+  /** Pelvis down (rig units, + = lower). With IK legs the feet stay planted and the knees bend. */
+  bob: number;
+  /** Pelvis and foot targets up together (rig units): a jump. */
+  air: number;
   aRU: number; aRE: number; aLU: number; aLE: number;
+  /** FK legs only: thigh and knee, right and left. */
   lRU: number; lRK: number; lLU: number; lLK: number;
-  fRx: number; fRy: number; fLx: number; fLy: number;
+  /** IK legs only: each foot's x offset from the pelvis line (rest 17 / -17, rig units). */
+  fRx: number; fLx: number;
+  /** IK legs only: each foot's height above the ground (rest 0, rig units). */
+  fRy: number; fLy: number;
 }
 export interface Act {
   leremy?: string;
@@ -142,6 +159,10 @@ export interface DrawOpts {
   propLayer?: "under" | "over";
 }
 export declare const DEFAULT_COLOR: { light: string; dark: string };
+/**
+ * Draw one figure. For single figures only: with rims on, each call clears and composites a
+ * canvas-sized offscreen surface, so for crowds use `createLayer`.
+ */
 export declare function draw(ctx: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, opts?: DrawOpts): void;
 export declare function drawFigure(g: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, opts?: DrawOpts): void;
 export declare function drawBatched(ctx: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, color?: string): void;
@@ -173,10 +194,18 @@ export interface LayerFigureOpts extends DrawOpts {
   transform?: Transform2D;
 }
 export interface Layer {
+  /** Start a frame: clears the queue and the layer. Call it every frame, before `add`. */
   begin(): void;
   add(joints: Joints, cfg?: Cfg, opts?: LayerFigureOpts): void;
   end(): void;
 }
+/**
+ * A shared offscreen layer for crowds (up to ~100 rimmed figures); one surface per layer.
+ * Direct mode: `createSurface: () => null` draws straight onto `canvas`, with no offscreen
+ * copy. The canvas must then be empty when `end()` runs, because rims erase what is beneath;
+ * paint backgrounds and shadows after `end()` with `globalCompositeOperation =
+ * "destination-over"`.
+ */
 export declare function createLayer(
   canvas: HTMLCanvasElement,
   options?: { createSurface?: (w: number, h: number) => Surface | null },

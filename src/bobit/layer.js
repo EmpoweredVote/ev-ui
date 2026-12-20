@@ -21,8 +21,8 @@ function transformScale(t) {
 
 /**
  * A shared offscreen layer for crowds (up to ~100 rimmed Bobits). Use this for crowds; `draw`
- * alone is for single figures. `begin()` clears the queue and the layer (when it may hold
- * pixels), `add(joints, cfg, opts & { groundY })` queues a figure, and `end()` draws them
+ * alone is for single figures. Call `begin()` every frame: it clears the queue and the layer
+ * (when it may hold pixels), `add(joints, cfg, opts & { groundY })` queues a figure, and `end()` draws them
  * back to front (ascending `groundY`, stable for ties) onto the layer with `cutFirst: true`
  * and a default `rim` of 1 (an explicit `rim`, including 0, wins), then composites onto
  * `canvas` with one drawImage (none for an empty queue).
