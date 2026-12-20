@@ -41,8 +41,7 @@ function bowDepth(c) {
   return 0;
 }
 
-/** Poses this app added to the rig. Built on the ported ones where it makes sense. */
-
+/** Leremy's poses, ported from CTC (which ported them from the original figures rig). */
 export const ANIMATIONS = {
   bored: {
     label: "Bored", mood: "…is this still loading?",
@@ -679,12 +678,10 @@ export const ANIMATIONS = {
 
 ANIMATIONS.walk = ANIMATIONS.stroll;   // scene walker + old references
 
-
-ANIMATIONS.walk = ANIMATIONS.stroll;   // scene walker + old references
-
+/** CTC's additions to the rig, ported from CTC. Built on the ported poses where it makes sense. */
 export const EXTRA_ANIMATIONS = {
   // `carry` with the arms reaching in, so two carriers can actually hold the trophy between
-  // them. `carry` itself is ev-figures.js's beam-crew pose: its arms hang close to the body
+  // them. `carry` itself is the original rig's beam-crew pose: its arms hang close to the body
   // because a beam wider than four figures sits UNDER the hands. CTC's trophy is 50 units
   // wide against a 150-unit gap, so those hands had nothing to reach for and the logo floated.
   //
@@ -707,8 +704,9 @@ export const EXTRA_ANIMATIONS = {
   // The gripping-hand angles below are unchanged from the tuning that fixed the two axes --
   // splitting the pose per side moves no hand, it only stops the idle arm copying the reach.
   //
-  // These four angles are TUNED AGAINST __tests__/trophyGrip.test.ts, not derived -- change
-  // them only by re-running that test, which is the arbiter on BOTH axes. Tuning log,
+  // These four angles were TUNED AGAINST CTC's trophy-grip contact test, not derived (its span
+  // and level checks are ported to poses.test.js) -- change them only by re-running those
+  // checks, which are the arbiter on BOTH axes. Tuning log,
   // 2026-09-09, measured over a 10s sweep of the gait (span = distance between the two inner
   // hands, target 50; split = hR.y - hL.y, target 0):
   //
@@ -772,6 +770,42 @@ export const EXTRA_ANIMATIONS = {
       return p;
     },
   },
+  /**
+   * A theatrical bow, for a bobit earned in the match the player has just finished.
+   *
+   * DERIVED FROM `spent`, not invented. `spent` is the rig's proven deep forward fold
+   * ("doubled over, hands braced on the thighs") and it already answers the two things that
+   * would otherwise be guesswork here:
+   *
+   *   1. NEGATIVE hunch is forward: the gaits pitch toward travel with negative hunch, and
+   *      `read` curls forward over the book at -22, while `witsend` uses +22 for "reclined
+   *      back into the chair".
+   *   2. At a -44 fold, "arms straight down" is armRU 58 / armRF 26, because arm angles hang
+   *      from the ALREADY-CURLED torso (`ub = lean + hunch`). Do not re-derive this; spent
+   *      measured it.
+   *
+   * What differs from `spent`: the knees stay STRAIGHT (spent buckles them -- he is winded,
+   * not bowing), and the fold is animated on a cycle rather than held.
+   */
+  bow: {
+    label: "Bow", mood: "thank you, thank you",
+    frame(t) {
+      const p = clonePose(REST);
+      const c = ((t % BOW_CYCLE) + BOW_CYCLE) % BOW_CYCLE;
+      const k = bowDepth(c);
+      // A little breathing at the bottom so a held bow is not perfectly frozen.
+      const br = wave(t, 0.9) * k;
+
+      p.lean = 5 * k;
+      p.hunch -= 50 * k + br * 2;          // NEGATIVE is forward
+      p.headTilt -= 10 * k;                 // head follows the fold down
+      p.bob += 4 * k;
+      // Arms sweep down and slightly back as he folds, from spent's measured "straight down".
+      p.armRU += 58 * k; p.armRF += 26 * k;
+      p.armLU += 46 * k; p.armLF += 18 * k;
+      return p;
+    },
+  },
   // Hands meet in front of the chest and part again. Built on `present` rather than REST so
   // the torso keeps its slight forward address -- a clap from a ramrod-straight body reads as
   // a golf clap, which is the wrong note for a room celebrating you.
@@ -800,41 +834,6 @@ export const EXTRA_ANIMATIONS = {
   // vertical and the hand stops travelling inward. y=0 is the shoulder line, so hand.y near 5
   // is upper chest and hand.y near 58 is the hip -- which is what made the second attempt read
   // as akimbo despite the hands genuinely touching.
-  /**
-   * A theatrical bow, for a bobit earned in the match the player has just finished.
-   *
-   * DERIVED FROM `spent`, not invented. `spent` is the rig's proven deep forward fold
-   * ("doubled over, hands braced on the thighs") and it already answers the two things that
-   * would otherwise be guesswork here:
-   *
-   *   1. NEGATIVE hunch is forward. See leremyRig's gait comment: "pitched FORWARD (negative
-   *      hunch = toward travel)". `read` uses +22 for "reclined back into the chair".
-   *   2. At a -44 fold, "arms straight down" is armRU 58 / armRF 26, because arm angles hang
-   *      from the ALREADY-CURLED torso (`ub = lean + hunch`). Do not re-derive this; spent
-   *      measured it.
-   *
-   * What differs from `spent`: the knees stay STRAIGHT (spent buckles them -- he is winded,
-   * not bowing), and the fold is animated on a cycle rather than held.
-   */
-  bow: {
-    label: "Bow", mood: "thank you, thank you",
-    frame(t) {
-      const p = clonePose(REST);
-      const c = ((t % BOW_CYCLE) + BOW_CYCLE) % BOW_CYCLE;
-      const k = bowDepth(c);
-      // A little breathing at the bottom so a held bow is not perfectly frozen.
-      const br = wave(t, 0.9) * k;
-
-      p.lean = 5 * k;
-      p.hunch -= 50 * k + br * 2;          // NEGATIVE is forward
-      p.headTilt -= 10 * k;                 // head follows the fold down
-      p.bob += 4 * k;
-      // Arms sweep down and slightly back as he folds, from spent's measured "straight down".
-      p.armRU += 58 * k; p.armRF += 26 * k;
-      p.armLU += 46 * k; p.armLF += 18 * k;
-      return p;
-    },
-  },
   clap: {
     label: "Clap", mood: "nice one",
     frame(t) {
