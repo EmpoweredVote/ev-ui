@@ -63,7 +63,10 @@ export declare function lerp(a: number, b: number, k: number): number;
 export declare function smooth(u: number): number;
 export type EaseName = "lin" | "io" | "in" | "out" | "snap" | "back" | "step";
 export declare const EASE: Record<EaseName, (u: number) => number>;
-export type TrackKey = [t: number, values: Record<string, number>, ease?: EaseName | "auto"] | [t: number, hold: "hold"];
+/** One key: `[time, values, ease?]` (values may be a full `ActKeys` such as `R0`), or `[time, "hold"]`. */
+export type TrackKey =
+  | [t: number, values: Partial<ActKeys> | Record<string, number>, ease?: EaseName | "auto"]
+  | [t: number, hold: "hold"];
 export interface Track {
   channels: string[];
   end: number;
@@ -146,8 +149,11 @@ export declare function canBatch(opts?: DrawOpts): boolean;
 export declare function rimUnits(opts?: DrawOpts): number;
 export declare function drawShadow(ctx: CanvasRenderingContext2D, cx: number, groundY: number, w: number, color?: string): void;
 export declare function drawSmoke(ctx: CanvasRenderingContext2D, x: number, y: number, spread: number, alpha: number, seed: number, t: number, color?: string): void;
-export declare function roundRectPath(ctx: CanvasRenderingContext2D | Path2D, x: number, y: number, w: number, h: number, r: number): void;
-export interface Surface { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D }
+export declare function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void;
+export interface Surface {
+  canvas: HTMLCanvasElement | OffscreenCanvas;
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+}
 export declare function createSurface(w: number, h: number): Surface | null;
 
 // ---- Crowds ---------------------------------------------------------------------------
