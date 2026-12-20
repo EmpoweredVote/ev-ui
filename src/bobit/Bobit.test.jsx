@@ -78,7 +78,22 @@ describe('<Bobit>', () => {
     window.devicePixelRatio = 1;
   });
 
-  it('animates with rAF and passes move flags and time', () => {
+  it('color: an ev-ui token name resolves to its hex; a CSS colour passes through', () => {
+    const { rerender } = render(<Bobit move="friendly" color="evMutedBlue" />);
+    expect(draw.mock.calls.at(-1)[3].color).toBe('#00657C');
+    rerender(<Bobit move="friendly" color="evCoral" />);
+    expect(draw.mock.calls.at(-1)[3].color).toBe('#FF5740');
+    rerender(<Bobit move="friendly" color="rgb(1, 2, 3)" />);
+    expect(draw.mock.calls.at(-1)[3].color).toBe('rgb(1, 2, 3)');
+    rerender(<Bobit move="friendly" color="#abc" />);
+    expect(draw.mock.calls.at(-1)[3].color).toBe('#abc');
+    rerender(<Bobit move="friendly" color="toString" />);   // not an own token key
+    expect(draw.mock.calls.at(-1)[3].color).toBe('toString');
+    rerender(<Bobit move="friendly" />);
+    expect(draw.mock.calls.at(-1)[3].color).toBe('#00657C');
+  });
+
+    it('animates with rAF and passes move flags and time', () => {
     render(<Bobit move="read" />);
     expect(draw.mock.calls[0][3].book).toBe(true);
     step(16); step(16);

@@ -3,6 +3,11 @@ import { CFG, REST, computePose } from './rig.js';
 import { draw, DEFAULT_COLOR } from './draw.js';
 import { actJoints } from './acts.js';
 import { getMove, stillJoints, stillTime } from './moves.js';
+import { colors } from '../tokens.js';
+
+// An ev-ui colour token name (a key of `colors` in tokens.js, e.g. "evMutedBlue") resolves to
+// its value; anything else is used as a CSS colour.
+const resolveColor = (c) => (Object.prototype.hasOwnProperty.call(colors, c) ? colors[c] : c);
 
 // One fixed envelope for every move, in rig units (pelvis at the origin, y down), so a Bobit
 // of a given `size` is always drawn at the same scale and its feet stay on the same baseline.
@@ -35,7 +40,7 @@ function warnUnknown(name) {
 export function Bobit({ move = 'friendly', color, dark = false, size = 120, rim = 2, className, label }) {
   const ref = useRef(null);
   const clock = useRef({ move: undefined, elapsed: 0 });
-  const col = color || DEFAULT_COLOR[dark ? 'dark' : 'light'];
+  const col = color ? resolveColor(color) : DEFAULT_COLOR[dark ? 'dark' : 'light'];
 
   useEffect(() => {
     const canvas = ref.current;

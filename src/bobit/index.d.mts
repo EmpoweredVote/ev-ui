@@ -189,7 +189,10 @@ export declare function stillJoints(name: string, cfg?: Cfg, origin?: Point): Jo
 export interface BobitProps {
   /** Loop name ("friendly") or keyed act ("act:wave"). Unknown names draw the rest pose. */
   move?: string;
-  /** Figure colour. Default `DEFAULT_COLOR` for light or dark. */
+  /**
+   * Figure colour: an ev-ui token name (a key of `colors`, e.g. "evMutedBlue") or a CSS colour.
+   * Default `DEFAULT_COLOR` for light or dark.
+   */
   color?: string;
   dark?: boolean;
   /** Canvas height in CSS px (width follows the motion envelope, 7:9). Default 120. */

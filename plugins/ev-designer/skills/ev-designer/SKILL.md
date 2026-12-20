@@ -121,8 +121,9 @@ import { Bobit } from '@empoweredvote/ev-ui/bobit';
   `act:shrug`. Apps keep using the loop names until each swap to an act is approved. An unknown
   name draws the rest pose and warns in development.
 - **Colour.** Tokens only. The default is muted blue `#00657C` on light and light blue `#59B0C4`
-  on dark (`DEFAULT_COLOR`); set `dark` instead of choosing a colour. Pass `color` only with a
-  token value. Never pair a red figure and a blue figure as two sides; that is party coding, and
+  on dark (`DEFAULT_COLOR`); set `dark` instead of choosing a colour. Pass `color` only as a
+  token: `<Bobit>` takes a token name from `colors` (`color="evMutedBlue"`); the canvas API
+  takes the token's value. Never pair a red figure and a blue figure as two sides; that is party coding, and
   the anti-partisan rule in section 8 applies to Bobits too.
 - **Rims.** A rim is a thin background-coloured outline that keeps overlapping limbs and
   figures readable. It is 2 px for a single figure and 1 px in a crowd. Crowds use
