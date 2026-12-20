@@ -119,8 +119,11 @@ const noCut = () => {};
  * opts: CTC's DrawOpts (color, arm, mega, megaColor, book, phone, phoneRot, swirl, laptop,
  * chair, chairColor, desk, deskColor, screenColor, cane, paddle, time) plus
  * rim (CSS px, default 2; 0 = off), scale (figure units → CSS px, default 1), dpr (default 1),
- * order ('rim' | 'leremy'), cutFirst, and prop(g, e, cut): the app's own prop, called once
- * after the near arm's cut and before its fill. `e` is the rim in figure units (0 when off);
+ * order ('rim' | 'leremy'), cutFirst, and prop(g, e, cut): the app's own prop, called once.
+ * With propLayer 'under' (default) it runs after the near arm's cut and before its fill, so
+ * the near arm covers it; with propLayer 'over' it runs after the whole figure (near arm and
+ * head included), just before the built-in props, so its cut rims it against the figure.
+ * `e` is the rim in figure units (0 when off);
  * `cut(pathFn)` calls `pathFn(c)` with a cutting context `c` — draw the prop's path on `c`
  * and its rim is erased around it (a no-op when rims are off).
  */
@@ -150,6 +153,7 @@ export function drawFigure(g, j, cfg = CFG, opts = {}) {
   if (opts.chair) prop((c) => drawChair(c, j, opts.chairColor || color));
 
   const leremy = opts.order === 'leremy';
+  const over = opts.propLayer === 'over';
   // far leg
   if (k && cuts) { k.on(); limb(g, j.hipL, j.kL, j.fL, legW + 2 * rf); k.off(); }
   limb(g, j.hipL, j.kL, j.fL, legW);
@@ -193,11 +197,15 @@ export function drawFigure(g, j, cfg = CFG, opts = {}) {
         g.restore();
       }
     }
-    if (opts.prop) {
-      opts.prop(g, rf, k ? (pathFn) => propCut(g, rf, pathFn) : noCut);
-    }
+    if (opts.prop && !over) appProp();
     limb(g, s, e, h, armW);
   }
+  function appProp() {
+    opts.prop(g, rf, k ? (pathFn) => propCut(g, rf, pathFn) : noCut);
+  }
+
+  // app prop with propLayer 'over': after the whole figure, before the built-in props
+  if (opts.prop && over) appProp();
 
   // built-in props, in CTC's order, all over the body
   if (opts.mega) {

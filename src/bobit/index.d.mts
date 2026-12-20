@@ -125,8 +125,18 @@ export interface DrawOpts {
   order?: "rim" | "leremy";
   cutFirst?: boolean;
   groundY?: number;
-  /** The app's own prop, called after the near arm's cut and before its fill. */
+  /**
+   * The app's own prop, called once per figure. `e` is the rim in figure units (0 when off);
+   * `cut(pathFn)` runs `pathFn` on a cutting context so the prop's rim is erased around it.
+   * Where it runs is set by `propLayer`.
+   */
   prop?: (g: CanvasRenderingContext2D, e: number, cut: (pathFn: (c: CanvasRenderingContext2D) => void) => void) => void;
+  /**
+   * Where `prop` draws. `"under"` (default): after the near arm's cut and before its fill, so
+   * the near arm covers the prop. `"over"`: after the whole figure (near arm and head), where
+   * the built-in props draw, so the prop gets a rim against the figure.
+   */
+  propLayer?: "under" | "over";
 }
 export declare const DEFAULT_COLOR: { light: string; dark: string };
 export declare function draw(ctx: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, opts?: DrawOpts): void;

@@ -128,6 +128,11 @@ import { Bobit } from '@empoweredvote/ev-ui/bobit';
   figures readable. It is 2 px for a single figure and 1 px in a crowd. Crowds use
   `createLayer(canvas)` (one shared offscreen layer, up to about 100 rimmed figures), which
   applies the 1 px default. `rim={0}` turns the rim off.
+- **App props.** An app draws its own prop through the `prop(g, e, cut)` draw option: draw
+  the prop on `g`, and call `cut(pathFn)` with the same path first so it gets a rim (`e` is the
+  rim width in figure units). `propLayer: 'under'` (the default) draws it under the near arm,
+  for something held in the hand; `propLayer: 'over'` draws it over the whole figure, where
+  the built-in props go, rimmed against the body.
 - **Reduced motion.** Under `prefers-reduced-motion: reduce` nothing moves. Each move has one
   still pose, the frame that best shows the action (wave mid-wave, jump at the top). `<Bobit>`
   handles this itself. An app that runs its own loop draws `stillJoints(move)` instead of an
