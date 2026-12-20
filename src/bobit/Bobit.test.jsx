@@ -211,7 +211,47 @@ describe('<Bobit>', () => {
     expect(scales.size).toBe(1);
   });
 
-  it('cancels its frame on unmount', () => {
+  it('seated moves sit on the baseline (feet or chair), never below it', () => {
+    const SIZE = 120;
+    // Screen y of the lowest drawn edge in the last draw (foot; chair castor, props.js P.y + 64
+    // + r 4; desk leg, feet + 6 + half its 5-unit stroke), and the transform's scale.
+    const lowestY = () => {
+      const tf = [...recorder.log].reverse().find((l) => l.startsWith('setTransform(') && l.split(',').length === 6);
+      const [a, , , , , f] = tf.slice(13, -1).split(',').map(Number);
+      const [, j, , o] = draw.mock.calls.at(-1);
+      const foot = Math.max(j.fR.y, j.fL.y);
+      let low = foot + 7;   // CFG.legW / 2
+      if (o.chair) low = Math.max(low, j.P.y + 68);
+      if (o.desk) low = Math.max(low, foot + 6 + 2.5);
+      return { y: a * low + f, a };
+    };
+    reduced = true;
+    render(<Bobit move="nope-rest" size={SIZE} />);   // REST: feet on the baseline
+    const base = lowestY().y;
+    cleanup();
+    const seated = Object.keys(LOOPS).filter((n) => LOOPS[n].seated);
+    expect(seated).toEqual(expect.arrayContaining(['sit', 'read', 'greetseat', 'fall', 'witsend']));
+    for (const name of seated) {
+      reduced = true;
+      draw.mockClear(); recorder.log.length = 0;
+      render(<Bobit move={name} size={SIZE} />);
+      const { y, a } = lowestY();
+      expect(base - y, name + ' still').toBeLessThan(4 * a);    // within 4 rig units
+      expect(y - base, name + ' still').toBeLessThan(0.5);
+      cleanup();
+      reduced = false;
+      draw.mockClear(); recorder.log.length = 0;
+      render(<Bobit move={name} size={SIZE} />);
+      for (let i = 0; i < 200; i++) {
+        step(50);
+        expect(y - base, name).toBeLessThan(0.5);
+        expect(lowestY().y - base, name + ' frame ' + i).toBeLessThan(0.5);
+      }
+      cleanup();
+    }
+  });
+
+    it('cancels its frame on unmount', () => {
     const { unmount } = render(<Bobit move="friendly" />);
     unmount();
     expect(rafQueue.size).toBe(0);
