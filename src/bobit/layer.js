@@ -13,6 +13,12 @@ function setProduct(target, m, t) {
   );
 }
 
+// A transform's uniform scale (figure units to CSS px): sqrt(|ad - bc|).
+function transformScale(t) {
+  const [a, b, c, d] = Array.isArray(t) ? t : [t.a, t.b, t.c, t.d];
+  return Math.sqrt(Math.abs(a * d - b * c)) || 1;
+}
+
 /**
  * A shared offscreen layer for crowds (up to ~100 rimmed Bobits). Use this for crowds; `draw`
  * alone is for single figures. `begin()` clears the queue and the layer (when it may hold
@@ -25,8 +31,8 @@ function setProduct(target, m, t) {
  *
  * `opts.transform` (optional): the figure's own transform, `[a, b, c, d, e, f]` or a
  * DOMMatrix-like `{a..f}`, in CSS px, applied on top of the layer's (main) transform. With it,
- * give joints in figure units (e.g. `computePose(pose)`) and pass the matching `scale` so rims
- * stay `rim` CSS px. Built-in props then draw at the figure's own scale, inside the layer.
+ * give joints in figure units (e.g. `computePose(pose)`); rims stay `rim` CSS px because
+ * `scale` defaults to the transform's own scale, `sqrt(|ad - bc|)` (an explicit `scale` wins). Built-in props then draw at the figure's own scale, inside the layer.
  *
  * Shadows are the caller's job: draw them on the main canvas before `end()`.
  *
@@ -82,7 +88,9 @@ export function createLayer(canvas, { createSurface = defaultCreateSurface } = {
         const t = f.opts.transform;
         if (t) { setProduct(target, m, t); moved = true; }
         else if (moved) { target.setTransform(m); moved = false; }
-        drawFigure(target, f.joints, f.cfg, { ...f.opts, cutFirst: true, rim: f.opts.rim === undefined ? 1 : f.opts.rim });
+        const o = { ...f.opts, cutFirst: true, rim: f.opts.rim === undefined ? 1 : f.opts.rim };
+        if (t && o.scale == null) o.scale = transformScale(t);
+        drawFigure(target, f.joints, f.cfg, o);
       }
       if (moved) target.setTransform(m);
       queue = [];

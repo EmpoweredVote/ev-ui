@@ -160,8 +160,9 @@ export interface LayerFigureOpts extends DrawOpts {
   groundY?: number;
   /**
    * The figure's own transform in CSS px, applied on top of the layer's (main) transform.
-   * With it, give joints in figure units and pass the matching `scale`, so rims stay `rim`
-   * CSS px and built-in props draw at the figure's scale.
+   * With it, give joints in figure units; `scale` defaults to the transform's scale,
+   * `sqrt(|ad - bc|)`, so rims stay `rim` CSS px (an explicit `scale` wins). Built-in props
+   * draw at the figure's scale.
    */
   transform?: Transform2D;
 }
