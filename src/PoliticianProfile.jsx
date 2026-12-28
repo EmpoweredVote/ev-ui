@@ -15,8 +15,11 @@ function formatTermDate(dateStr, precision) {
     const year = parseInt(dateStr, 10);
     if (!isNaN(year) && year > 1900 && year < 2100) return String(year);
   }
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return null;
+  // Take year and month from the string itself. `new Date('2026-12-01')` is UTC midnight, which is
+  // still November 30 in US time zones, so first-of-the-month dates printed the month before.
+  const iso = /^(\d{4})-(\d{2})/.exec(dateStr);
+  const d = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, 1) : new Date(dateStr);
+  if (isNaN(d.getTime()) || (iso && d.getMonth() !== Number(iso[2]) - 1)) return null;
   return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
