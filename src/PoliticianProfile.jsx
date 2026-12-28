@@ -24,6 +24,12 @@ function formatTermDate(dateStr, precision) {
 }
 
 function getTermLine(pol) {
+  // `office_since` is when they first took this office, across re-elections; '' means not known.
+  // When the API sends it, never fall back to term_start: that is only the newest term's start.
+  if (typeof pol.office_since === 'string') {
+    const since = formatTermDate(pol.office_since, pol.office_since_precision);
+    return since ? `Since ${since}` : null;
+  }
   const precision = pol.term_date_precision;
   const start = formatTermDate(pol.term_start, precision);
   if (!start) return null;

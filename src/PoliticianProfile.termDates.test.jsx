@@ -52,3 +52,24 @@ describe("PoliticianProfile term dates", () => {
     expect(textFor({ term_start })).not.toMatch(/Since|Invalid/);
   });
 });
+
+describe("PoliticianProfile office_since", () => {
+  const newest = { term_start: "2026-12-07", term_end: "2028-12-04", term_date_precision: "day" };
+
+  it.each([
+    ["2022-12-05", "day", "Since Dec 2022"],
+    ["2018-01-01", "year", "Since 2018"],
+  ])("shows the first start %s (%s), not the newest term", (office_since, office_since_precision, expected) => {
+    const text = textFor({ ...newest, office_since, office_since_precision });
+    expect(text).toContain(expected);
+    expect(text).not.toMatch(/2026|2028/);
+  });
+
+  it("shows no date when the first start is not known, instead of the newest term's", () => {
+    expect(textFor({ ...newest, office_since: "", office_since_precision: "" })).not.toMatch(/Since|2026|2028/);
+  });
+
+  it("keeps the old line for an API that does not send the field", () => {
+    expect(textFor(newest)).toContain("Dec 2026 \u2013 Dec 2028");
+  });
+});
