@@ -103,7 +103,22 @@ describe('createLayer', () => {
     expect(at('#c')).toBeGreaterThan(surf.log.indexOf(tf[4]));
   });
 
-  it('without a surface, transformed figures leave the main transform as it was', () => {
+  it('a transform without scale defaults scale to sqrt|det| (rim stays in screen px)', () => {
+    const run = (opts) => {
+      const { layer, surf } = setup();
+      layer.begin(); layer.add(j, CFG, { groundY: 0, ...opts }); layer.end();
+      return surf.log;
+    };
+    const widths = (log) => log.filter((l) => l.startsWith('lineWidth='));
+    const ref = run({ transform: [0.18, 0, 0, 0.18, 5, 6], scale: 0.18 });
+    expect(run({ transform: [0.18, 0, 0, 0.18, 5, 6] })).toEqual(ref);
+    // mirrored, as a DOMMatrix-like object: same rim width
+    expect(widths(run({ transform: { a: -0.18, b: 0, c: 0, d: 0.18, e: 5, f: 6 } }))).toEqual(widths(ref));
+    // an explicit scale still wins
+    expect(widths(run({ transform: [0.18, 0, 0, 0.18, 5, 6], scale: 1 }))).toEqual(widths(run({ scale: 1 })));
+  });
+
+    it('without a surface, transformed figures leave the main transform as it was', () => {
     const main = rec();
     main.getTransform = () => ({ a: 1.5, b: 0, c: 0, d: 1.5, e: 0, f: 0 });
     const layer = createLayer({ width: 10, height: 10, getContext: () => main }, { createSurface: () => null });

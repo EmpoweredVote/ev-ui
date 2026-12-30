@@ -3,12 +3,18 @@ import { CFG, REST, computePose } from './rig.js';
 import { draw, DEFAULT_COLOR } from './draw.js';
 import { actJoints } from './acts.js';
 import { getMove, stillJoints, stillTime } from './moves.js';
+import { colors } from '../tokens.js';
+
+// An ev-ui colour token name (a key of `colors` in tokens.js, e.g. "evMutedBlue") resolves to
+// its value; anything else is used as a CSS colour.
+const resolveColor = (c) => (Object.prototype.hasOwnProperty.call(colors, c) ? colors[c] : c);
 
 // One fixed envelope for every move, in rig units (pelvis at the origin, y down), so a Bobit
 // of a given `size` is always drawn at the same scale and its feet stay on the same baseline.
 // Measured by sweeping every LOOPS and ACTS move over time (joint centres +/- limb half-width
 // or head radius): x -96..104 (splayed, act:jump), y -211 (act:jump) .. +134 (elder). Padded
 // for props: swirl above the head, megaphone, desk and monitor (x to ~135), chair castors.
+// Seated loops are drawn lowered (see seatDrop below); they still fit the same envelope.
 const ENV_X = 140;       // half-width: x from -140 to +140
 const ENV_TOP = -220;
 const ENV_BOTTOM = 140;
@@ -18,6 +24,41 @@ const ASPECT = (2 * ENV_X) / ENV_H;   // canvas width / height
 // Draw flags a move may carry (CTC DrawOpts props and staging).
 const FLAGS = ['arm', 'mega', 'megaColor', 'book', 'phone', 'phoneRot', 'swirl', 'laptop',
   'chair', 'chairColor', 'desk', 'deskColor', 'screenColor', 'cane', 'paddle'];
+
+// Seated loops (`seated: true`: sit, read, greetseat, witsend, fall) keep the pelvis at
+// standing height, so their feet would hang in the air. They are lowered so the lowest thing
+// drawn (a foot, the chair's castors, the desk's leg) sits on the standing baseline.
+function lowest(j, mv) {
+  const foot = Math.max(j.fR.y, j.fL.y);
+  let low = foot + CFG.legW / 2;
+  if (mv.chair) low = Math.max(low, j.P.y + 68);          // castors: P.y + 64, radius 4
+  if (mv.desk) low = Math.max(low, foot + 6 + 2.5);       // desk leg: feet + 6, 5-unit stroke
+  return low;
+}
+// The standing baseline: the REST pose's lowest foot edge, in rig units below the pelvis.
+const GROUND = lowest(computePose(REST, CFG), {});
+// The move's seat drop: how far its seated frames must come down, from the lowest point of
+// its seated frames over 10 s. Frames more than 3 units below the still pose's lowest point
+// (fall's stand-up) are not seated frames and are left out.
+const DROPS = new Map();
+function seatDrop(name, mv) {
+  if (DROPS.has(name)) return DROPS.get(name);
+  const ref = lowest(computePose(mv.frame(mv.still), CFG), mv);
+  let low = ref;
+  for (let t = 0; t < 10; t += 1 / 30) {
+    const l = lowest(computePose(mv.frame(t), CFG), mv);
+    if (l <= ref + 3) low = Math.max(low, l);
+  }
+  const d = Math.max(0, GROUND - low);
+  DROPS.set(name, d);
+  return d;
+}
+// The drop for one frame: the seat drop, but never pushing the figure below the baseline
+// (fall being stood back up keeps its feet on the ground as its legs straighten).
+function frameDrop(name, mv, j) {
+  if (!mv || mv.kind !== 'loop' || !mv.seated) return 0;
+  return Math.max(0, Math.min(seatDrop(name, mv), GROUND - lowest(j, mv)));
+}
 
 const warned = new Set();
 function warnUnknown(name) {
@@ -35,7 +76,7 @@ function warnUnknown(name) {
 export function Bobit({ move = 'friendly', color, dark = false, size = 120, rim = 2, className, label }) {
   const ref = useRef(null);
   const clock = useRef({ move: undefined, elapsed: 0 });
-  const col = color || DEFAULT_COLOR[dark ? 'dark' : 'light'];
+  const col = color ? resolveColor(color) : DEFAULT_COLOR[dark ? 'dark' : 'light'];
 
   useEffect(() => {
     const canvas = ref.current;
@@ -61,7 +102,8 @@ export function Bobit({ move = 'friendly', color, dark = false, size = 120, rim 
     const paint = (joints, time) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+      const y0 = oy + frameDrop(move, mv, joints) * scale;
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * y0);
       draw(ctx, joints, CFG, { ...flags, color: col, rim, scale, dpr, time });
     };
     const paintStill = () => paint(stillJoints(move), mv ? stillTime(move) : 0);

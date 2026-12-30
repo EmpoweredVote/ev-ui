@@ -278,6 +278,37 @@ describe('prop hook', () => {
     expect(c.log.some((o) => o.includes('destination-out'))).toBe(false);
   });
 
+  it("propLayer 'under' (default) and 'over': call position", () => {
+    const j = computePose({ ...REST, armRU: 150, armRF: 100 });
+    const at = (extra) => {
+      const c = rec();
+      let pos = -1, args = null;
+      draw(c, j, CFG, { rim: 2, mega: true, ...extra, prop: (g, e, cut) => { pos = g.log.length; args = [g, e, cut]; } });
+      return { log: c.log, pos, args, c };
+    };
+    const near = (log) => log.lastIndexOf(`moveTo(${pt(j.sR)})`);   // near arm fill (last limb)
+    const head = (log) => log.lastIndexOf(`arc(${pt(j.H)},${f3(CFG.R)},0.000,6.283)`);
+    const mega = (log) => log.indexOf('fillStyle="#FED12E"');
+
+    for (const u of [at({}), at({ propLayer: 'under' })]) {
+      expect(u.pos).toBeLessThan(near(u.log));
+      expect(u.pos).toBeGreaterThan(head(u.log));   // rim order: head before near arm
+    }
+    const o = at({ propLayer: 'over' });
+    expect(o.pos).toBeGreaterThan(near(o.log));
+    expect(o.pos).toBeGreaterThan(head(o.log));
+    expect(o.pos).toBeLessThan(mega(o.log));   // where built-in props start, before them
+    expect(o.args[0]).toBe(o.c);
+    expect(o.args[1]).toBeCloseTo(2, 9);
+    expect(typeof o.args[2]).toBe('function');
+    // 'over' cut erases against the finished figure
+    const c = rec();
+    draw(c, j, CFG, { rim: 2, propLayer: 'over', prop: (g, e, cut) => cut((x) => { x.beginPath(); x.arc(0, 0, 5, 0, 1); x.fill(); }) });
+    const b = cutBlocks(c.log).at(-1);
+    expect(b.ops).toContain('arc(0.000,0.000,5.000,0.000,1.000)');
+    expect(b.start).toBeGreaterThan(near(c.log));
+  });
+
   it('built-in props get rims (book page stroke widened by 2e)', () => {
     const blocks = cutBlocks(run(computePose(REST), { rim: 2, book: true }));
     const book = blocks.at(-1);

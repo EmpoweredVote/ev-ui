@@ -110,7 +110,8 @@ import { Bobit } from '@empoweredvote/ev-ui/bobit';
 ```
 
   Props: `move` (default `"friendly"`), `color`, `dark` (default false), `size` (canvas height in
-  CSS px, default 120), `rim` (default 2), `className`, `label`. Without `label` the canvas is
+  CSS px, default 120; the width follows the 7:9 aspect ratio, so 120 high is about 93 wide),
+  `rim` (default 2), `className`, `label`. Without `label` the canvas is
   `aria-hidden`; give one only when the figure means something.
 - **Moves.** A `move` is a loop name or a keyed act. Loops (generated from `LOOPS`): bored,
   friendly, present, shrug, confused, spent, notlistening, witsend, exhausted, sassy, stroll,
@@ -121,23 +122,39 @@ import { Bobit } from '@empoweredvote/ev-ui/bobit';
   `act:shrug`. Apps keep using the loop names until each swap to an act is approved. An unknown
   name draws the rest pose and warns in development.
 - **Colour.** Tokens only. The default is muted blue `#00657C` on light and light blue `#59B0C4`
-  on dark (`DEFAULT_COLOR`); set `dark` instead of choosing a colour. Pass `color` only with a
-  token value. Never pair a red figure and a blue figure as two sides; that is party coding, and
+  on dark (`DEFAULT_COLOR`); set `dark` instead of choosing a colour. Pass `color` only as a
+  token: `<Bobit>` takes a token name from `colors` (`color="evMutedBlue"`); the canvas API
+  takes the token's value. Never pair a red figure and a blue figure as two sides; that is party coding, and
   the anti-partisan rule in section 8 applies to Bobits too.
 - **Rims.** A rim is a thin background-coloured outline that keeps overlapping limbs and
   figures readable. It is 2 px for a single figure and 1 px in a crowd. Crowds use
   `createLayer(canvas)` (one shared offscreen layer, up to about 100 rimmed figures), which
   applies the 1 px default. `rim={0}` turns the rim off.
+- **App props.** An app draws its own prop through the `prop(g, e, cut)` draw option: draw
+  the prop on `g`, and call `cut(pathFn)` with the same path first so it gets a rim (`e` is the
+  rim width in figure units). `propLayer: 'under'` (the default) draws it under the near arm,
+  for something held in the hand; `propLayer: 'over'` draws it over the whole figure, where
+  the built-in props go, rimmed against the body.
 - **Reduced motion.** Under `prefers-reduced-motion: reduce` nothing moves. Each move has one
   still pose, the frame that best shows the action (wave mid-wave, jump at the top). `<Bobit>`
   handles this itself. An app that runs its own loop draws `stillJoints(move)` instead of an
   arbitrary frozen frame. `getMove(name)` and `stillTime(name)` are exported alongside it.
 - **How to key a new move.** New moves are keyed acts, not hand-tuned loops. An act is a set of
   `track` keys, each `[time, { channel: value }, ease]`, in `DEFS` in `src/bobit/acts.js`. Start
-  from the rest keys (`R0`), name only the channels that change (`aRU`/`aRE` right upper arm
-  and elbow, `aLU`/`aLE` left, `lRU`/`lRK` and `lLU`/`lLK` legs, plus `lean`, `head`, `hunch`,
-  `bob`, `air`), and finish with `'hold'`. Eases: `lin`, `io`, `in`, `out`, `snap`, `back`,
-  `step`. `springs` is required (use `{}` for none); `stops` is optional hit-stops.
+  from the rest keys (`R0`), name only the channels that change, and finish with `'hold'`.
+  Body channels: `aRU`/`aRE` right upper arm and elbow, `aLU`/`aLE` left, `lean`, `head`,
+  `hunch`, `x` (slide the whole figure), `bob` (pelvis down, + = lower) and `air` (pelvis and
+  feet up together, a jump). Leg channels depend on the act's `legs`:
+  - `legs: 'ik'` (planted feet, the usual choice): legs move only through foot targets and the
+    pelvis. `fRx`/`fLx` are each foot's x offset from the pelvis line (rest `17` / `-17`), and
+    `fRy`/`fLy` its height above the ground (rest `0`); the knees are solved to reach them. So
+    `bob` bends the knees with the feet planted, and raising `fRy` lifts the right foot.
+    `lRU`/`lRK`/`lLU`/`lLK` are ignored here.
+  - `legs: 'fk'`: `lRU`/`lRK` right thigh and knee, `lLU`/`lLK` left, in degrees; the lowest
+    foot is kept on the ground. The foot targets are ignored here.
+
+  Eases: `lin`, `io`, `in`, `out`, `snap`, `back`, `step`. `springs` is required (use `{}` for
+  none); `stops` is optional hit-stops.
 
 ```js
 nod: { dur: 2, knees: 'forward', legs: 'ik',
@@ -145,8 +162,9 @@ nod: { dur: 2, knees: 'forward', legs: 'ik',
   stops: [{ t: 0.6, hold: 0.06 }],        // optional: freeze 0.06 s at 0.6 s
   keys: [
     [0, R0],
-    [0.5, { head: 12, bob: 3, aRU: 20 }, 'io'],
-    [1.2, { head: -4, bob: 0 }, 'out'],
+    // dip the knees (bob), lift the right foot 8 units and set it forward
+    [0.5, { head: 12, bob: 6, aRU: 20, fRx: 24, fRy: 8 }, 'io'],
+    [1.2, { head: -4, bob: 0, fRx: 17, fRy: 0 }, 'out'],   // foot back down at rest
     [2, 'hold'] ] },
 ```
 

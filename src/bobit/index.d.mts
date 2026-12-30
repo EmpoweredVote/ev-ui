@@ -63,7 +63,10 @@ export declare function lerp(a: number, b: number, k: number): number;
 export declare function smooth(u: number): number;
 export type EaseName = "lin" | "io" | "in" | "out" | "snap" | "back" | "step";
 export declare const EASE: Record<EaseName, (u: number) => number>;
-export type TrackKey = [t: number, values: Record<string, number>, ease?: EaseName | "auto"] | [t: number, hold: "hold"];
+/** One key: `[time, values, ease?]` (values may be a full `ActKeys` such as `R0`), or `[time, "hold"]`. */
+export type TrackKey =
+  | [t: number, values: Partial<ActKeys> | Record<string, number>, ease?: EaseName | "auto"]
+  | [t: number, hold: "hold"];
 export interface Track {
   channels: string[];
   end: number;
@@ -78,12 +81,29 @@ export declare function spring(tr: Track, channel: string, dur: number, f?: numb
 export declare function ik(S: Point, T: Point, a: number, b: number, sign: number): { j: Point; e: Point };
 
 // ---- Keyed acts -----------------------------------------------------------------------
-/** The keyed channels of an act (elbow/knee relative). */
+/**
+ * The keyed channels of an act (elbow/knee relative, degrees unless noted).
+ * Which leg channels count depends on the act's `legs`:
+ * - `"ik"` (planted feet): the legs follow the foot targets `fRx`/`fRy`/`fLx`/`fLy` and the
+ *   pelvis (`bob`, `air`); the knees are solved. `lRU`/`lRK`/`lLU`/`lLK` are ignored.
+ * - `"fk"`: the legs follow `lRU`/`lRK`/`lLU`/`lLK`, with the lowest foot kept on the ground;
+ *   the foot targets are ignored.
+ */
 export interface ActKeys {
-  x: number; lean: number; head: number; hunch: number; bob: number; air: number;
+  /** Slide the whole figure sideways (rig units). */
+  x: number;
+  lean: number; head: number; hunch: number;
+  /** Pelvis down (rig units, + = lower). With IK legs the feet stay planted and the knees bend. */
+  bob: number;
+  /** Pelvis and foot targets up together (rig units): a jump. */
+  air: number;
   aRU: number; aRE: number; aLU: number; aLE: number;
+  /** FK legs only: thigh and knee, right and left. */
   lRU: number; lRK: number; lLU: number; lLK: number;
-  fRx: number; fRy: number; fLx: number; fLy: number;
+  /** IK legs only: each foot's x offset from the pelvis line (rest 17 / -17, rig units). */
+  fRx: number; fLx: number;
+  /** IK legs only: each foot's height above the ground (rest 0, rig units). */
+  fRy: number; fLy: number;
 }
 export interface Act {
   leremy?: string;
@@ -125,10 +145,24 @@ export interface DrawOpts {
   order?: "rim" | "leremy";
   cutFirst?: boolean;
   groundY?: number;
-  /** The app's own prop, called after the near arm's cut and before its fill. */
+  /**
+   * The app's own prop, called once per figure. `e` is the rim in figure units (0 when off);
+   * `cut(pathFn)` runs `pathFn` on a cutting context so the prop's rim is erased around it.
+   * Where it runs is set by `propLayer`.
+   */
   prop?: (g: CanvasRenderingContext2D, e: number, cut: (pathFn: (c: CanvasRenderingContext2D) => void) => void) => void;
+  /**
+   * Where `prop` draws. `"under"` (default): after the near arm's cut and before its fill, so
+   * the near arm covers the prop. `"over"`: after the whole figure (near arm and head), where
+   * the built-in props draw, so the prop gets a rim against the figure.
+   */
+  propLayer?: "under" | "over";
 }
 export declare const DEFAULT_COLOR: { light: string; dark: string };
+/**
+ * Draw one figure. For single figures only: with rims on, each call clears and composites a
+ * canvas-sized offscreen surface, so for crowds use `createLayer`.
+ */
 export declare function draw(ctx: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, opts?: DrawOpts): void;
 export declare function drawFigure(g: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, opts?: DrawOpts): void;
 export declare function drawBatched(ctx: CanvasRenderingContext2D, j: Joints, cfg?: Cfg, color?: string): void;
@@ -136,8 +170,11 @@ export declare function canBatch(opts?: DrawOpts): boolean;
 export declare function rimUnits(opts?: DrawOpts): number;
 export declare function drawShadow(ctx: CanvasRenderingContext2D, cx: number, groundY: number, w: number, color?: string): void;
 export declare function drawSmoke(ctx: CanvasRenderingContext2D, x: number, y: number, spread: number, alpha: number, seed: number, t: number, color?: string): void;
-export declare function roundRectPath(ctx: CanvasRenderingContext2D | Path2D, x: number, y: number, w: number, h: number, r: number): void;
-export interface Surface { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D }
+export declare function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void;
+export interface Surface {
+  canvas: HTMLCanvasElement | OffscreenCanvas;
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+}
 export declare function createSurface(w: number, h: number): Surface | null;
 
 // ---- Crowds ---------------------------------------------------------------------------
@@ -150,16 +187,25 @@ export interface LayerFigureOpts extends DrawOpts {
   groundY?: number;
   /**
    * The figure's own transform in CSS px, applied on top of the layer's (main) transform.
-   * With it, give joints in figure units and pass the matching `scale`, so rims stay `rim`
-   * CSS px and built-in props draw at the figure's scale.
+   * With it, give joints in figure units; `scale` defaults to the transform's scale,
+   * `sqrt(|ad - bc|)`, so rims stay `rim` CSS px (an explicit `scale` wins). Built-in props
+   * draw at the figure's scale.
    */
   transform?: Transform2D;
 }
 export interface Layer {
+  /** Start a frame: clears the queue and the layer. Call it every frame, before `add`. */
   begin(): void;
   add(joints: Joints, cfg?: Cfg, opts?: LayerFigureOpts): void;
   end(): void;
 }
+/**
+ * A shared offscreen layer for crowds (up to ~100 rimmed figures); one surface per layer.
+ * Direct mode: `createSurface: () => null` draws straight onto `canvas`, with no offscreen
+ * copy. The canvas must then be empty when `end()` runs, because rims erase what is beneath;
+ * paint backgrounds and shadows after `end()` with `globalCompositeOperation =
+ * "destination-over"`.
+ */
 export declare function createLayer(
   canvas: HTMLCanvasElement,
   options?: { createSurface?: (w: number, h: number) => Surface | null },
@@ -179,7 +225,10 @@ export declare function stillJoints(name: string, cfg?: Cfg, origin?: Point): Jo
 export interface BobitProps {
   /** Loop name ("friendly") or keyed act ("act:wave"). Unknown names draw the rest pose. */
   move?: string;
-  /** Figure colour. Default `DEFAULT_COLOR` for light or dark. */
+  /**
+   * Figure colour: an ev-ui token name (a key of `colors`, e.g. "evMutedBlue") or a CSS colour.
+   * Default `DEFAULT_COLOR` for light or dark.
+   */
   color?: string;
   dark?: boolean;
   /** Canvas height in CSS px (width follows the motion envelope, 7:9). Default 120. */
